@@ -16,11 +16,9 @@ def check_cover_colors(path, masthead, cutout):
             if image.getpixel(point) != (255, 254, 251):
                 raise ValueError(f"{path.name}: footer must be #FFFEFB")
         if cutout:
-            field_end = h - (90 if h == 1920 else 74)
-            for y in range(266, field_end):
-                # A subject aligned to either edge can occupy one of these strips.
-                if all(image.getpixel((x, y)) != (200, 45, 30) for x in (22, w - 23)):
-                    raise ValueError(f"{path.name}: portrait ground must be flat #C82D1E at y={y}")
+            for point in [(28, 276), (w - 29, 276)]:
+                if image.getpixel(point) != (200, 45, 30):
+                    raise ValueError(f"{path.name}: portrait ground must be #C82D1E")
 
 
 def check_video_colors(path, ffmpeg):

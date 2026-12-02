@@ -103,10 +103,9 @@ def cover_art(spec, size, directory, interview=False):
         photo = ImageOps.fit(photo, photo_box, Image.Resampling.LANCZOS, centering=tuple(focus))
         offset = (0, 0)
     field.paste(photo, offset, photo.getchannel("A"))
-    if not interview:
-        ramp = Image.new("L", (1, ph))
-        ramp.putdata([round(178 * max(0, (y / ph - .53) / .47) ** .9) for y in range(ph)])
-        field.paste((19, 18, 17), mask=ramp.resize(photo_box))
+    ramp = Image.new("L", (1, ph))
+    ramp.putdata([round(178 * max(0, (y / ph - .53) / .47) ** .9) for y in range(ph)])
+    field.paste((19, 18, 17), mask=ramp.resize(photo_box))
     canvas.paste(field, (18, 266))
     draw = ImageDraw.Draw(canvas)
     labels = [("headline", .77, 105, 72), ("subline", .89, 58, 74)] if interview else [
