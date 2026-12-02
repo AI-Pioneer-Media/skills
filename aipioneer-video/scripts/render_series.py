@@ -53,7 +53,8 @@ def build_video(config, directory, work, out, args, interview=False):
             shutil.copy2(f, work / "fonts" / f.name)
     vf = ("[0:v]fps=30,scale=1080:1920:out_color_matrix=bt709:out_range=tv,format=yuv420p,setsar=1[bg];"
           "[1:v]setpts=PTS-STARTPTS,fps=30,scale=1080:608:flags=lanczos:out_color_matrix=bt709:out_range=tv,"
-          "format=yuv420p,setsar=1[mid];[bg][mid]overlay=0:672,ass=series.ass:fontsdir=fonts[v]")
+          "format=yuv420p,setsar=1[mid];[bg][mid]overlay=0:672,ass=series.ass:fontsdir=fonts,"
+          "setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709[v]")
     subprocess.run([args.ffmpeg, "-v", "error", "-y", "-filter_complex_threads", "3",
                     "-f", "concat", "-safe", "0", "-i", "plates.txt", "-i", str(video),
                     "-filter_complex", vf, "-map", "[v]", "-map", "1:a:0", "-af",
