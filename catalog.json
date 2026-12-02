@@ -1,7 +1,15 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-11-24",
+  "updated_on": "2026-12-02",
   "skills": [
+    {
+      "name": "aipioneer-video",
+      "path": "aipioneer-video",
+      "entrypoint": "aipioneer-video/SKILL.md",
+      "display_name": "AI PIONEER 中文视频号剪辑与封面",
+      "included_in_writing_sync": false,
+      "status": "available"
+    },
     {
       "name": "ai-pioneer-1019",
       "path": "ai-pioneer-1019",

@@ -1,8 +1,12 @@
 # AI Pioneer Skills
 
-AI Pioneer 公众号的写作、视频素材转稿与排版工作流。
+AI Pioneer 中文视频号的访谈剪辑与封面，以及公众号的写作、视频素材转稿与排版工作流。
 
 [品牌物料与 Logo](https://github.com/AI-Pioneer-Media/brand-assets) · [组织主页](https://github.com/AI-Pioneer-Media)
+
+## 中文视频号 · 访谈剪辑与封面
+
+使用 `$aipioneer-video` 制作中文视频号访谈。交付嘉宾原声竖屏成片、双语字幕、3:4 与 9:16 封面及发布文案。三行朱红标题、各档字号、单行与双行留白都有对应的渲染参数和抽帧验收方法。[技能入口](aipioneer-video/SKILL.md) · [字号与排版定稿](aipioneer-video/references/zh-wechat-interview.md)
 
 ## 当前默认：AI Pionner 1019 新版
 

@@ -1,0 +1,8 @@
+interface:
+  display_name: "AI PIONEER 中文视频号剪辑与封面"
+  short_description: "把访谈剪成三行朱红标题的中文视频号短片，输出双语字幕和两种尺寸封面"
+  brand_color: "#D93D28"
+  default_prompt: "用 $aipioneer-video 按中文视频号访谈模板剪这条素材，交付正式成片、双语字幕、两种尺寸封面和发布文案。"
+
+policy:
+  allow_implicit_invocation: true
