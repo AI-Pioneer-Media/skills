@@ -16,6 +16,7 @@ try {
     $item=$result.news_item[0]
     $snapshot=[ordered]@{media_id=$MediaId}
     foreach($field in @('title','author','digest','content','thumb_media_id','content_source_url','article_type')) {$snapshot[$field]=[string]$item.$field}
+    foreach($field in @('cover_info','need_open_comment','only_fans_can_comment')) {$snapshot[$field]=$item.$field}
     $destination=[IO.Path]::GetFullPath($OutputPath)
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
     [IO.File]::WriteAllText($destination,($snapshot|ConvertTo-Json -Depth 10),[Text.UTF8Encoding]::new($false))

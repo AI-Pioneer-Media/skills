@@ -35,6 +35,11 @@ async function main(args) {
       if(!cover_path)throw Error('缺少往期原封面文件。');
       return {title,url,cover_path};
     });
+    if(data.interview_photo){
+      const photo=names.find(n=>/^interview\.(jpg|png)$/.test(n));
+      if(!photo)throw Error('缺少访谈配图。');
+      data.interview_photo.path=photo;
+    }
     fs.writeFileSync(path.join(out,'input.json'),JSON.stringify({...data,recommendations},null,2)+'\n',{flag:'wx'});
     console.log('可编辑稿件',path.join(out,'input.json'));
   }

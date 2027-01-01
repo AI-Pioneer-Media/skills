@@ -45,6 +45,34 @@ Markdown 还支持下方两种金句标记。带有正文配图、富文本、�
 
 Markdown 生成的可编辑稿件位于 `render-时间戳/input.json`，与 `share.html` 在同一目录。它保留了稿件内容及本地原封面引用，默认仅供预览。用户要求存草稿时，在同一目录另存一份正式 JSON，确认内容、摘要和真实推荐已齐全，再用正式副本重新构建。不要直接改上传清单或示例稿。
 
+## 访谈导读与配图
+
+人物稿或填写了 `interview_photo` 的稿件自动生成浅灰导读卡。也可手动设 `highlights_panel: true`，或在导语首段单列 `HIGHLIGHTS`。标题只显示一次。普通文章可以直接写导语。
+
+在 Markdown 导语最后一段之后、第一节之前，用独立一段填写本期配图。
+
+```md
+![访谈配图：嘉宾与主持人对话，图源为当期节目](images/talk.jpg)
+```
+
+JSON 顶层也可以这样填写，实际图源和姓名要换成本期内容。将文件放在本期目录内。
+
+```json
+{
+  "intro": ["主持人问，已经能上线了吗？", "“要等测试通过。”"],
+  "highlights": [{"section":"intro","type":"accent","quote":"“要等测试通过。”"}],
+  "interview_photo": {
+    "path": "images/talk.jpg",
+    "alt": "主持人与嘉宾讨论产品测试",
+    "caption": "主持人与嘉宾｜节目名与期数"
+  },
+  "square_crop": "left",
+  "request_original": true
+}
+```
+
+`accent` 仅用于导读的朱红行内强调。正文仍使用两级金句。方形选区以分享横图左侧人物为准，自备封面见[按像素调框](cover.md)。`preview-checks.json` 的 `opening` 核验标识、卡片与配图位置。访谈应查看 `preview-390-interview.png` 核对图文匹配，不能用缺图的演示稿作为成品。
+
 ## 金句输入
 
 先标原文，再渲染。按内容判断是否适合强调，构建器不会代替编辑选择。只做格式调整时，先保留输入副本。
@@ -94,7 +122,8 @@ Markdown 生成的可编辑稿件位于 `render-时间戳/input.json`，与 `sha
 | `source_credit` | 可选的图片来源说明，排在导读后。 |
 | `sections[].note`、`aside`、`figure` | 章节后的短注为字符串。编辑旁注用 `{"title":"财报旁注","paragraphs":["说明"]}`。图用 `{"path":"images/chart.png","alt":"图示说明","caption":"图注与来源"}`，按章节顺序插入并加入图片清单。 |
 | `recommendations` | 培训卡后追加 1 至 3 篇已发布的往期文章，通常 2 篇。培训卡自动插入，勿重复填写。 |
-| `content_source_url` | 可选。只有本期需要“阅读原文”时填写对应真实地址。 |
+| `content_source_url` | 草稿固定为空串，兼容旧输入时也会清空。正文的来源署名、图注和文章跳转保持独立。 |
+| `request_original` | 默认 `true`，在已登录编辑器执行原创声明并保存后复核。草稿接口只记录待办，详见[微信草稿](wechat.md)。 |
 
 每条往期推荐填写 `title`、微信文章 `url` 以及一项原封面来源。使用本地 `cover_path` 最稳妥，或用来自 `https://mmbiz.qpic.cn/` 的 `cover_url`。支持 JPEG、PNG、WebP。远端图片限 12 MB，下载失败时使用已核实的本地原封面。可填 `published_at`（YYYY-MM-DD）与 `cover_position`（如 `center top`），日期未知就省略。检查微信短链和完整链接是否实际指向同一篇，确保不重复。
 
@@ -122,7 +151,7 @@ node scripts/copy.cjs ../issue/render-v1
 | `公众号排版-可复制.html` | 分别复制标题、摘要和完整图文。微信端粘贴后再核对图片是否接收、二维码是否可识别、推荐链接及尾图是否齐全。 |
 | `share.html` | 给同事审稿的独立文件，正文图片全部内嵌。不能当作微信上传模板。 |
 | `preview.html`、`preview-390.png` | 本地工作预览及手机长图。工作预览依赖同目录图片。 |
-| `hero.jpg`、`cover.jpg` | 分别用于正文和微信分享。 |
+| `hero.jpg`、`cover.jpg`、`square-cover.jpg` | 正文首图、分享横图、方形预览。微信从同一横图按两组坐标裁切。 |
 | `recommendation-N.html`、`source-cover-N.*`、`recommendation-N.jpg` | 便于核对原封面和裁切。第 1 栏为固定培训图，动态卡从第 2 栏开始。 |
 | `preview-checks.json`、`preview-宽度-区域.png` | 360、390、430px 的版面、图片、二维码及链接检查结果与局部截图。`shortTails` 列出末行仅一两个字的段落，供人工查看，不阻止导出。支持 `text-wrap:pretty` 的浏览器会尝试改善换行，最终效果以微信为准。 |
 | `content.html`、`article.json` | 微信行内样式模板和素材清单，交给[草稿脚本](wechat.md)使用。模板中的图片占位符尚未替换。 |

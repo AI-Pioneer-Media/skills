@@ -9,6 +9,7 @@
     ],
     "label": "工作现场"
   },
+  "highlights_panel": true,
   "intro": [
     "散会了，AI 把一小时的讨论整理成三条待办。第一条写着“周五上线”。",
     "你点开录音，听见同事说的是：“如果测试通过，周五就能上线。”"
@@ -46,6 +47,7 @@
     }
   ],
   "highlights": [
+    {"section":"intro","type":"accent","quote":"如果测试通过，周五就能上线。"},
     {
       "section": 1,
       "type": "inline",

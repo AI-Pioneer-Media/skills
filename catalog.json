@@ -15,7 +15,7 @@
       "path": "ai-pioneer-design-1",
       "entrypoint": "ai-pioneer-design-1/SKILL.md",
       "display_name": "AI Pioneer Design 1",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "included_in_writing_sync": true,
       "status": "available"
     },

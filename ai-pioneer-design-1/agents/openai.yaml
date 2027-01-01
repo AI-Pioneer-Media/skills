@@ -1,6 +1,6 @@
 interface:
   display_name: "AI Pioneer Design 1"
-  short_description: "AI Pioneer 公众号白底人物双图、金句分级、图文复制与手机审稿"
-  default_prompt: "使用 $ai-pioneer-design-1 排版这篇公众号文章，保留原文和配图，逐节标出金句与追问，制作首图和分享封面，交付手机长图、离线审稿页和可复制正文，先不上传。"
+  short_description: "AI Pioneer 公众号排版、灰底导读、访谈图、人脸方图与草稿核验"
+  default_prompt: "使用 $ai-pioneer-design-1 排版这篇公众号文章，保留原文和配图，逐节标出金句与追问，访谈使用浅灰导读卡和真实节目配图，制作首图、分享封面与人脸方图，交付手机长图、离线审稿页和可复制正文，先不上传。"
 policy:
   allow_implicit_invocation: true

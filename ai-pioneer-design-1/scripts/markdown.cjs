@@ -52,6 +52,15 @@ function parseMarkdown(text,base=process.cwd()) {
   }
   const take=chunk=>paragraphs(chunk.body.join('\n'));
   data.intro=take(chunks.shift());
+  // A single, clearly labelled local photo can follow the introduction.
+  const photo=data.intro.at(-1)?.match(/^!\[访谈配图[：:]\s*([^\]\n]+)\]\(([^)\n]+)\)$/);
+  if(photo){
+    data.intro.pop();
+    const name=photo[2].trim(),caption=photo[1].trim();
+    if(!caption||!/\.(?:jpe?g|webp|png)$/i.test(name)||/(^[/\\]|:|(?:^|[/\\])\.\.(?:[/\\]|$))/.test(name))
+      throw Error('访谈图请使用本期目录的相对路径和图注。');
+    data.interview_photo={path:name,alt:caption,caption};
+  }
   if(!data.intro.length)throw Error('请在第一节之前填写导语。');
   if(chunks.at(-1)?.heading==='往期推荐'){
     const blocks=take(chunks.pop());

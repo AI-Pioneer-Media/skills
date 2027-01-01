@@ -2,6 +2,8 @@
 
 按用户当次要求或会话中已有授权保存草稿。只做预览时不上传。示例带有 `preview_only: true`，脚本会在读取账号之前停止。脚本仅使用认证、图片素材、草稿新建、更新和读取接口，不含群发或删除操作。
 
+新建和更新都将 `content_source_url` 设为空字符串，旧稿已有的「阅读原文」链接也会清空。把节目、原作者、翻译或整理等来源信息保留在正文署名 `source_credit` 中。上传前检查[横版与方形预览](cover.md)。
+
 ## 本机账号配置
 
 随包脚本用于 **Windows PowerShell 7**，沿用已验证的本地 DPAPI 配置：
@@ -22,18 +24,22 @@ pwsh -NoProfile -File scripts/Save-WeChatDraft.ps1 -ArticleJsonPath /work/issue/
 
 ## 更新已授权的同篇草稿
 
-先读取当前草稿快照，并与此前本地版本比较，保护用户在后台做的修改。快照是扁平 article 对象，含 `media_id`，不是带 `news_item` 的原始响应。
+先用下方第一条命令获取最新快照，使用尚不存在的文件名。快照是含 `media_id`、完整 `cover_info` 和评论设置的单篇文章对象。与此前本地版本比较，保留后台改动，再执行第二条命令。旧快照若缺少这些字段，重新读取。
 
 ```powershell
 pwsh -NoProfile -File scripts/Get-WeChatDraft.ps1 -MediaId TARGET_DRAFT_ID -OutputPath /work/issue/before-update.json
 pwsh -NoProfile -File scripts/Save-WeChatDraft.ps1 -ArticleJsonPath /work/issue/render-v2/article.json -OutputDirectory /work/issue/upload-v2 -UpdateMediaId TARGET_DRAFT_ID -ExpectedDraftSnapshot /work/issue/before-update.json
 ```
 
-ID 必须来自当前任务的草稿结果或用户指定，技能不固定本次示例草稿 ID。脚本在写入前再次比对标题、作者、摘要、正文、封面和原文链接；发现变化则停止，不覆盖变化后的草稿。只支持单篇图文草稿。
+ID 必须来自当前任务的草稿结果或用户指定。只支持单篇图文草稿。脚本在写入前再次比对标题、作者、摘要、正文、封面素材、完整裁剪信息、原文链接和评论设置。发现变化即停止，重新取快照并核对差异。更新沿用原评论设置。
 
 ## 回读与重试
 
-成功须满足 `draft-receipt.json` 的 `verified: true`。脚本保存已上传 HTML、更新前快照和读回 HTML，并核对标题、作者、摘要、封面、可见正文及图片顺序。微信可能把 `src` 改成 `data-src`、图片 `/0` 改成 `/640`、短文章链接改成带参数的正式链接；不要求 HTML 字节完全相同。
+在 `draft-receipt.json` 中确认 `verified` 和 `verification.content_source_url_empty` 均为真。脚本核对标题、作者、摘要、封面、可见正文和图片顺序。微信可能把 `src` 改成 `data-src`、图片 `/0` 改成 `/640`，允许 HTML 字节有差异。
+
+提交了 `cover_info` 时，核对 `verification.cover_info_matches` 为真。脚本按 `2.35_1` 和 `1_1` 分别匹配，允许顺序变化和单个坐标最多 0.002 的偏差。`retrieved-draft.json` 保留微信返回的完整 `cover_info`。
+
+如提示 `draft_saved_but_cover_info_requires_review`，草稿已保存。对照 `article.json`、回读快照和 `square-cover.jpg`，在后台检查同一篇草稿的两个裁剪框。需要修正时只改该草稿，保存后重新取快照核对，勿重复新建。回读缺少裁剪信息时，单独说明后台核对结果与接口未验证项。
 
 再次渲染微信实际读回内容：
 
@@ -44,6 +50,14 @@ node scripts/preview.cjs /work/issue/render-v2 /work/issue/upload-v2/retrieved-c
 打开 `saved-preview-checks.json` 和 360、390、430px 截图。确认 `clubQR` 为真，培训卡仍为首卡，原封面卡片与各自的文章一一对应，尾图完整。微信将短链改写成长链接时，检查报告可能包含 `manualReview` 序号，即使 `ok` 为真也要逐一核对目标文章。浏览器模拟只覆盖这些尺寸，不代表所有微信机型实测。
 
 同一输入的完成日志可重新核验，但不重复创建草稿。输入有变化使用新输出目录。网络超时或不确定响应可能已经写入成功：保留日志，查清远端状态后继续。不要删除/编辑日志、修改输入哈希或盲目重跑来绕过不确定状态保护。脚本不会自动删除旧草稿，删除需要用户明确指定。
+
+## 后台确认原创声明
+
+本期 JSON 的 `request_original` 默认为 `true`，只记录处理意向。设为 `false` 时跳过本步骤。即使 API 回执为 `verified: true`，也不能证明已勾选原创。`originality.status` 为 `requires_wechat_backend_confirmation` 时，按以下步骤处理。
+
+1. 核实稿件由作者独立创作，或本期已取得涵盖原创声明的相应独家授权。核准作者署名。仅有翻译、转载许可时，先核实授权范围。依据不足时保留草稿并说明待确认。
+2. 由操作者或获授权的助手在已登录的公众号后台打开同一篇草稿，按编辑器提示选择「原创」，核对作者，保留其他设置。只点「保存为草稿」，不点「发表」或群发。
+3. 重新打开这篇草稿，确认原创勾选和作者署名仍在，检查两种封面和空白的「阅读原文」栏。没有看到保存后的状态时，报告「原创待确认」。
 
 ## 已验证基础
 

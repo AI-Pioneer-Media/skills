@@ -154,6 +154,35 @@ function Get-VisibleText {
     return [regex]::Replace($plain, '\s+', '')
 }
 
+function Test-CoverInfo {
+    param($CoverInfo, $Expected)
+    # Local JSON must use the documented string fields. Readback may normalize numbers or reorder crops.
+    $localInput = $null -eq $Expected
+    if ($localInput -and ($CoverInfo -isnot [Collections.IDictionary] -or $CoverInfo.Count -ne 1 -or -not $CoverInfo.Contains('crop_percent_list'))) { return $false }
+    $crops = $CoverInfo.crop_percent_list
+    if ($crops -isnot [array] -or $crops.Count -ne 2) { return $false }
+    foreach ($ratio in @('2.35_1', '1_1')) {
+        $matchesForRatio = @($crops | Where-Object { $_.ratio -is [string] -and $_.ratio -ceq $ratio })
+        if ($matchesForRatio.Count -ne 1) { return $false }
+        $crop = $matchesForRatio[0]
+        if ($localInput -and ($crop -isnot [Collections.IDictionary] -or $crop.Count -ne 5 -or -not $crop.Contains('ratio'))) { return $false }
+        if (-not $localInput) { $target = $Expected.crop_percent_list | Where-Object { $_.ratio -ceq $ratio } }
+        $coordinates = @{}
+        foreach ($key in @('x1','y1','x2','y2')) {
+            $value = $crop.$key
+            if ($localInput -and (-not $crop.Contains($key) -or $value -isnot [string])) { return $false }
+            if ($value -is [array] -or [string]$value -cnotmatch '^(?:0(?:\.[0-9]+)?|1(?:\.0+)?)\z') { return $false }
+            $coordinates[$key] = [decimal]::Parse([string]$value, [cultureinfo]::InvariantCulture)
+            if (-not $localInput) {
+                $requested = [decimal]::Parse($target.$key, [cultureinfo]::InvariantCulture)
+                if ([Math]::Abs($coordinates[$key] - $requested) -gt 0.002d) { return $false }
+            }
+        }
+        if ($coordinates.x1 -ge $coordinates.x2 -or $coordinates.y1 -ge $coordinates.y2) { return $false }
+    }
+    return $true
+}
+
 try {
     $ArticleJsonPath = [IO.Path]::GetFullPath($ArticleJsonPath)
     $script:inputDirectory = [IO.Path]::GetDirectoryName($ArticleJsonPath)
@@ -171,10 +200,14 @@ try {
     if ([Globalization.StringInfo]::new([string]$article.title).LengthInTextElements -gt 32) { Stop-Safe 'title_exceeds_32_characters' }
     if ([Globalization.StringInfo]::new([string]$article.author).LengthInTextElements -gt 16) { Stop-Safe 'author_exceeds_16_characters' }
     if ([Globalization.StringInfo]::new([string]$article.digest).LengthInTextElements -gt 120) { Stop-Safe 'digest_exceeds_120_characters' }
-    if ([Text.Encoding]::UTF8.GetByteCount([string]$article.content_source_url) -ge 1024) { Stop-Safe 'source_url_exceeds_limit' }
-    if ($article.content_source_url) {
-        $sourceUri = $null
-        if (-not [uri]::TryCreate([string]$article.content_source_url, [UriKind]::Absolute, [ref]$sourceUri) -or $sourceUri.Scheme -notin @('http','https') -or $sourceUri.UserInfo) { Stop-Safe 'invalid_source_url' }
+    # Always clear the read-more URL, including when an older local manifest still specifies one.
+    $cropRequested = $article.Contains('cover_info')
+    if ($cropRequested -and -not (Test-CoverInfo $article.cover_info)) { Stop-Safe 'invalid_cover_info' }
+    if ($article.Contains('request_original') -and $article.request_original -isnot [bool]) { Stop-Safe 'invalid_request_original' }
+    $originalRequested = -not $article.Contains('request_original') -or $article.request_original
+    $originality = [ordered]@{
+        requested = $originalRequested
+        status = $(if ($originalRequested) { 'requires_wechat_backend_confirmation' } else { 'not_requested' })
     }
     $htmlPath = Resolve-ArticleFile $article.content_html_path
     $coverPath = Resolve-ArticleFile $article.cover_path
@@ -193,11 +226,12 @@ try {
     }
     $manifest = [ordered]@{
         title = [string]$article.title; author = [string]$article.author; digest = [string]$article.digest
-        content_source_url = [string]$article.content_source_url
+        content_source_url = ''
         html_sha256 = (Get-FileHash -LiteralPath $htmlPath -Algorithm SHA256).Hash
         cover_sha256 = (Get-FileHash -LiteralPath $coverPath -Algorithm SHA256).Hash
         body_images = $images
     }
+    if ($cropRequested) { $manifest.cover_info = $article.cover_info }
     if ($UpdateMediaId) {
         $manifest.update_media_id = $UpdateMediaId
         $manifest.previous_snapshot_sha256 = (Get-FileHash -LiteralPath $previousPath -Algorithm SHA256).Hash
@@ -287,8 +321,15 @@ try {
     [IO.File]::WriteAllText((Join-Path $OutputDirectory 'uploaded-content.html'), $html, [Text.UTF8Encoding]::new($false))
     $submitted = [ordered]@{
         article_type = 'news'; title = [string]$article.title; author = [string]$article.author
-        digest = [string]$article.digest; content = $html; content_source_url = [string]$article.content_source_url
+        digest = [string]$article.digest; content = $html; content_source_url = ''
         thumb_media_id = [string]$script:journal.cover.media_id; need_open_comment = 0; only_fans_can_comment = 0
+    }
+    if ($cropRequested) { $submitted.cover_info = $article.cover_info }
+    if ($UpdateMediaId) {
+        foreach ($field in @('need_open_comment','only_fans_can_comment')) {
+            if ($null -ne $previousDraft.$field -and [string]$previousDraft.$field -notin @('0','1')) { Stop-Safe 'invalid_previous_comment_settings' }
+            $submitted[$field] = [int]$previousDraft.$field
+        }
     }
     if (-not $existingDraft) {
         if ($UpdateMediaId) {
@@ -297,6 +338,11 @@ try {
             $beforeArticle = $before.news_item[0]
             foreach ($field in @('title','author','digest','content','thumb_media_id','content_source_url')) {
                 if ([string]$beforeArticle.$field -cne [string]$previousDraft.$field) { Stop-Safe 'draft_changed_since_previous_snapshot' }
+            }
+            foreach ($field in @('cover_info','need_open_comment','only_fans_can_comment')) {
+                $current = ConvertTo-Json -InputObject $beforeArticle.$field -Depth 10 -Compress
+                $previous = ConvertTo-Json -InputObject $previousDraft.$field -Depth 10 -Compress
+                if ($current -cne $previous) { Stop-Safe 'draft_changed_since_previous_snapshot' }
             }
             Write-AtomicJson -Path (Join-Path $OutputDirectory 'previous-draft.json') -Value $previousDraft
         }
@@ -312,7 +358,7 @@ try {
             if ([string]::IsNullOrWhiteSpace([string]$added.media_id)) { Stop-Safe 'unexpected_draft_add_response' }
             $script:journal.draft.media_id = [string]$added.media_id
             $script:journal.draft.status = 'created'
-            $receipt = [ordered]@{ media_id = [string]$added.media_id; created_at = [DateTimeOffset]::Now.ToString('o'); verified = $false; draft_url = ''; verification = $null }
+            $receipt = [ordered]@{ media_id = [string]$added.media_id; created_at = [DateTimeOffset]::Now.ToString('o'); verified = $false; draft_url = ''; verification = $null; originality = $originality }
             Write-AtomicJson -Path $receiptPath -Value $receipt
             Save-Journal
         } catch {
@@ -335,29 +381,36 @@ try {
         author_matches = ([string]$saved.author -ceq $submitted.author)
         digest_matches = (-not $submitted.digest -or [string]$saved.digest -ceq $submitted.digest)
         cover_matches = ([string]$saved.thumb_media_id -ceq $submitted.thumb_media_id)
+        content_source_url_empty = ([string]$saved.content_source_url -ceq '')
+        cover_info_requested = $cropRequested
+        cover_info_matches = $(if ($cropRequested) { Test-CoverInfo $saved.cover_info $submitted.cover_info } else { $null })
         visible_text_matches = ((Get-VisibleText $savedContent) -ceq (Get-VisibleText $html))
         image_count = $actualKeys.Count
         images_match = (($actualKeys -join "`n") -ceq ($expectedKeys -join "`n"))
         html_exact_match = ($savedContent -ceq $html)
     }
     $verified = $verification.title_matches -and $verification.author_matches -and $verification.digest_matches -and $verification.cover_matches -and $verification.visible_text_matches -and $verification.images_match
+    $verified = $verified -and $verification.content_source_url_empty -and (-not $cropRequested -or $verification.cover_info_matches)
     # Save only known content fields; never serialize an entire HTTP response or exception.
     $retrievedSafe = [ordered]@{
         media_id = [string]$script:journal.draft.media_id; title = [string]$saved.title
         author = [string]$saved.author; digest = [string]$saved.digest; content = $savedContent
         content_source_url = [string]$saved.content_source_url; thumb_media_id = [string]$saved.thumb_media_id
+        cover_info = $saved.cover_info; need_open_comment = $saved.need_open_comment; only_fans_can_comment = $saved.only_fans_can_comment
         article_type = [string]$saved.article_type; url = [string]$saved.url
     }
     Write-AtomicJson -Path (Join-Path $OutputDirectory 'retrieved-draft.json') -Value $retrievedSafe
     [IO.File]::WriteAllText((Join-Path $OutputDirectory 'retrieved-content.html'), $savedContent, [Text.UTF8Encoding]::new($false))
     if (-not $receipt) { $receipt = [ordered]@{ media_id = [string]$script:journal.draft.media_id; created_at = $script:journal.created_at } }
     $receipt.verified = [bool]$verified; $receipt.draft_url = [string]$saved.url; $receipt.verification = $verification
+    $receipt.originality = $originality
     Write-AtomicJson -Path $receiptPath -Value $receipt
     $script:journal.draft.status = if ($verified) { 'verified' } else { 'verification_mismatch' }
     $script:journal.verification = $verification; $script:journal.last_error = $null; Save-Journal
+    if ($cropRequested -and -not $verification.cover_info_matches) { Stop-Safe 'draft_saved_but_cover_info_requires_review' }
     if (-not $verified) { Stop-Safe 'draft_saved_but_verification_mismatch' }
     $exitCode = 0
-    [ordered]@{ ok = $true; action = $(if ($existingDraft) { 'verified_existing_draft' } elseif ($UpdateMediaId) { 'updated_and_verified_draft' } else { 'created_and_verified_draft' }); media_id = $script:journal.draft.media_id; verified = $true; receipt_path = $receiptPath } | ConvertTo-Json -Depth 6
+    [ordered]@{ ok = $true; originality = $originality; action = $(if ($existingDraft) { 'verified_existing_draft' } elseif ($UpdateMediaId) { 'updated_and_verified_draft' } else { 'created_and_verified_draft' }); media_id = $script:journal.draft.media_id; verified = $true; receipt_path = $receiptPath } | ConvertTo-Json -Depth 6
 } catch {
     $safeFailure = [ordered]@{
         ok = $false; stage = $script:stage; reason = $script:failureReason; errcode = $script:apiErrorCode

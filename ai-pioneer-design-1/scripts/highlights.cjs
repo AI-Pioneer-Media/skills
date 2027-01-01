@@ -44,7 +44,7 @@ function compileHighlights(data) {
   for(const h of marks){
     const ps=groups.get(h?.section);
     const error=msg=>{throw Error('金句 '+String(h?.section||'')+'「'+String(h?.quote||'').slice(0,28)+'」'+msg);};
-    if(!ps||!['inline','display'].includes(h.type)||typeof h.quote!=='string'||!h.quote.trim())
+    if(!ps||!(['inline','display'].includes(h.type)||(h.type==='accent'&&h.section==='intro'))||typeof h.quote!=='string'||!h.quote.trim())
       error('需要有效的 section、type 和原文 quote。');
     const {quote:q,breakAfter:br,paragraph,offset}=h;
     const block=h.type==='display';
@@ -68,7 +68,7 @@ function compileHighlights(data) {
     if(turns && (h.speaker||h.start) && !turns.some(([time,name,...text])=>
       (!h.start||time===h.start)&&(!h.speaker||name===h.speaker)&&text.join('').includes(q)))
       error('请核对说话人、时间码和该次发言的原文。');
-    rows[r.i].push({...r,block,quote:q,br});
+    rows[r.i].push({...r,block,type:h.type,quote:q,br});
     if(r.pair)rows[r.i+1].push({start:0,end:ps[r.i+1].length,skip:true});
   }
   const checks=[];
@@ -76,7 +76,7 @@ function compileHighlights(data) {
     row.sort((a,b)=>a.start-b.start);
     for(const [i,r] of row.entries()){
       if(i && row[i-1].end>r.start)throw Error('金句范围重叠，请删去重复标记。');
-      if(!r.skip)checks.push({type:r.block?'display':'inline',quote:r.quote});
+      if(!r.skip)checks.push({type:r.type,quote:r.quote});
     }
   }
   function render(section,escape){
@@ -101,13 +101,18 @@ function compileHighlights(data) {
           const value=r.br?r.br+'\n'+r.quote.slice(r.br.length):r.quote;
           out.push('<p style="margin:19px 0;color:#D93D28;font:bold 20px SimSun,&quot;Songti SC&quot;,serif;line-height:1.55;letter-spacing:0">'+speaker+escape(value)+'</p>');
           html='';
-        }else html+='<strong>'+escape(r.quote)+'</strong>';
+        }else{
+          const styles=[];
+          if(r.type==='accent')styles.push('color:#D93D28');
+          if(section==='intro'&&[...r.quote].length<=10)styles.push('display:inline-block');
+          html+='<strong'+(styles.length?' style="'+styles.join(';')+'"':'')+'>'+escape(r.quote)+'</strong>';
+        }
         pos=r.end;
       }
       html+=escape(text.slice(pos));
       if(html){
         const isLead=section==='intro'&&i===0&&text==='HIGHLIGHTS'&&!row.length;
-        if(isLead)out.push('<p style="margin:0;font:bold 12px Arial;letter-spacing:2px;color:#D93D28">'+html+'</p>');
+        if(isLead)return; // The heading is placed above the card by opening().
         else if(prefix&&i&&who!==data.person?.name&&html.startsWith('<strong>'))out.push('<p style="margin:20px 0">'+html+'</p>');
         else out.push(normal(html));
       }

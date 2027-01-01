@@ -112,7 +112,7 @@ function inspect({layout, clubIndex, localImages}) {
         const lines=display?Math.round(r.height/parseFloat(s.line)):el.getClientRects().length;
         const ok=r.width>0&&r.left>=0&&r.right<=innerWidth&&s.weight==='700'&&
           (display ? red(s)&&s.font==='20px'&&s.line==='31px'&&lines>=1&&lines<=2
-                   : s.font==='15px'&&s.color==='rgb(21, 21, 21)');
+                   : s.font==='15px'&&s.color===(type==='accent'?'rgb(217, 61, 40)':'rgb(21, 21, 21)'));
         return {type,quote,lines,ok};
       });
       report.typography.ok=ok&&report.highlights.every(h=>h.ok);
@@ -122,6 +122,21 @@ function inspect({layout, clubIndex, localImages}) {
     const label = s=>[...root.querySelectorAll('p,span,strong,section,h2,h3')].filter(el=>el.textContent.trim()===s).at(-1);
     const rect = el=>el?.getBoundingClientRect();
     const [banner,hero] = imgs, club=imgs[clubIndex];
+    if(layout.highlights_panel){
+      const labels=[...body.querySelectorAll('p')].filter(p=>p.textContent.trim()==='HIGHLIGHTS');
+      const heading=labels[0],panel=heading?.nextElementSibling,photo=imgs[2];
+      const style=panel&&getComputedStyle(panel),start=body.querySelector('h2');
+      const after=panel?.nextElementSibling;
+      report.opening={
+        label:labels.length===1&&getComputedStyle(heading).color==='rgb(217, 61, 40)',
+        card:!!style&&panel.tagName==='SECTION'&&style.backgroundColor==='rgb(245, 245, 245)'&&
+          parseFloat(style.borderRadius)>=8&&rect(panel).top>rect(heading).bottom&&rect(panel).left>=rect(hero).left&&
+          rect(panel).right<=rect(hero).right&&!!panel.textContent.trim()&&!panel.querySelector('img,h2'),
+        photo:!layout.interview_photo||!!(photo&&after?.contains(photo)&&photo!==club&&!photo.closest('a')&&
+          rect(photo).top>=rect(panel).bottom&&rect(photo).width===rect(hero).width&&rect(photo).left===rect(hero).left&&
+          (!start||rect(photo).bottom<=rect(start).top)&&after.nextElementSibling?.textContent.trim())
+      };
+    }
     const flow = [label('写在最后'),label('全文完'),club,label('往期推荐'),...imgs.slice(clubIndex+1)];
     const fullWidth = img=>rect(img)?.width===innerWidth-40 && rect(img).left===20;
     report.layout = {
@@ -188,6 +203,11 @@ async function main() {
       const r=await page.evaluate(inspect,{layout,clubIndex,localImages});
       await page.screenshot({path:output(''),fullPage:true});
       await page.screenshot({path:output('-top')});
+      if(layout.interview_photo&&r.opening?.photo){
+        await page.locator('img').nth(2).evaluate(el=>el.scrollIntoView({block:'center'}));
+        await page.screenshot({path:output('-interview')});
+        await page.evaluate(()=>window.scrollTo(0,0));
+      }
       if(r.highlights?.length){
         const at=await page.evaluate(()=>{
           const el=[...document.querySelectorAll('p')].find(p=>getComputedStyle(p).fontSize==='20px'&&getComputedStyle(p).color==='rgb(217, 61, 40)')||
@@ -224,7 +244,7 @@ async function main() {
       if (r.manualReview.length) console.warn('微信改写了文章短链，请人工核对推荐卡序号',r.manualReview);
       r.ok=r.width===r.scrollWidth && r.images.length===images.length && r.images.every(x=>x.loaded)
         && r.links.length===count && r.links.every(x=>x.images===1 && ['match','wechat','manual-review'].includes(x.check))
-        && r.hasConclusion && r.hasEnd && (!r.typography || r.typography.ok)
+        && r.hasConclusion && r.hasEnd && (!r.opening||Object.values(r.opening).every(Boolean)) && (!r.typography || r.typography.ok)
         && (!v2 || (r.clubQR && r.manifestOrder && r.layout && Object.values(r.layout).every(Boolean)));
       reports.push(r);
       await page.close();

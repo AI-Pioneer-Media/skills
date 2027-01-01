@@ -7,6 +7,8 @@ const {chromium} = require('playwright');
 const sharp = require('sharp');
 const {renderCover,renderPortrait} = require('./cover.cjs');
 const {compileHighlights} = require('./highlights.cjs');
+const {makeSquare} = require('./square.cjs');
+const {opening,hasPanel,preparePhoto,draftOptions} = require('./opening.cjs');
 
 const assets = path.resolve(__dirname, '../assets');
 const training = {
@@ -71,7 +73,7 @@ function validate(data){
     if(r.published_at&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.published_at)||new Date(r.published_at).toISOString().slice(0,10)!==r.published_at))
       throw Error('Invalid publication date');
   }
-  if(/__(?:HEADER|HERO|CLUB|BODY_IMAGE_\d+|REC\d+|ENDING)__/.test(JSON.stringify(data)))throw Error('Reserved image placeholder in input');
+  if(/__(?:HEADER|HERO|CLUB|INTERVIEW|BODY_IMAGE_\d+|REC\d+|ENDING)__/.test(JSON.stringify(data)))throw Error('Reserved image placeholder in input');
 }
 
 async function originalCover(r,base){
@@ -134,12 +136,12 @@ function renderArticle(data,recs,showHeadline,highlights){
     `<section style="padding:0 16px;box-sizing:border-box;margin:28px 0 0;font-size:15px;line-height:1.75;letter-spacing:1.5px;text-wrap:pretty;">`
   ];
   if(showHeadline)parts.push(paragraph(data.headline,'font-family:SimSun,"Songti SC",serif;font-size:29px;font-weight:700;line-height:1.4;letter-spacing:0;margin-bottom:24px;'));
-  parts.push(prose('intro'));
+  parts.push(opening(data,prose('intro'),lines));
   if(data.source_credit)parts.push(paragraph(data.source_credit,fine+'margin-top:14px;'));
   const heading=`font-size:18px;font-weight:700;line-height:1.5;letter-spacing:0;color:${red};`;
   data.sections.forEach((s,i)=>{
-    parts.push(`<section style="color:${red};letter-spacing:0"><h2 style="margin:36px 0 10px;font-size:28px;font-weight:700;line-height:1.3">${String(i+1).padStart(2,'0')}</h2>`,
-      `<h3 style="margin:0 0 16px;font-size:18px;font-weight:700;line-height:1.5">${lines(s.title)}</h3></section>`,prose(i+1));
+    parts.push(`<section style="color:${red};letter-spacing:0"><h2 style="margin:32px 0 8px;font-size:28px;line-height:1.3">${String(i+1).padStart(2,'0')}</h2>`,
+      `<h3 style="margin:0 0 16px;font-size:18px;line-height:1.5">${lines(s.title)}</h3></section>`,prose(i+1));
     if(s.note)parts.push(paragraph(s.note,fine+'margin-top:12px;'));
     if(s.aside)parts.push(paragraph(s.aside.title,'margin-top:24px;font-size:14px;font-weight:bold;color:'+red+';letter-spacing:0;'),
       ...s.aside.paragraphs.map(t=>paragraph(t,'margin:12px 0;')));
@@ -154,11 +156,12 @@ function renderArticle(data,recs,showHeadline,highlights){
     `<section style="margin:34px 0 16px;text-align:center;"><p style="margin:0;font-size:19px;line-height:1.6;font-weight:bold;letter-spacing:1px;color:${ink};">往期推荐</p></section>`);
   recs.forEach((r,i)=>parts.push(`<a href="${esc(r.url)}" style="display:block;margin-bottom:15px;line-height:0">${img('__REC'+(i+1)+'__',r.title)}</a>`));
   parts.push(`<section style="margin:26px 0 20px;line-height:0;">${img('__ENDING__','AI PIONEER · 与AI先行者同行。人物与思想，工具与实践。')}</section></section>`);
-  return parts.join('\n');
+  return parts.join('');
 }
 
 async function build(data,base,out){
   validate(data);
+  if(data.person&&!data.interview_photo)console.warn('人物稿未提供 interview_photo。如为访谈，请在导读卡下补本期真实配图和图注。');
   const highlights=compileHighlights(data);
   if(fs.existsSync(out)&&fs.readdirSync(out).length)throw Error('Use a fresh output directory');
   fs.mkdirSync(out,{recursive:true});
@@ -169,6 +172,7 @@ async function build(data,base,out){
   }
   add('banner.png','__HEADER__',true);
   add('hero.jpg','__HERO__');
+  if(data.interview_photo)add(await preparePhoto(data.interview_photo,base,out),'__INTERVIEW__');
   for(const [i,{figure}] of data.sections.entries()){
     if(!figure)continue;
     const file='figure-'+(i+1)+'.jpg';
@@ -198,10 +202,11 @@ async function build(data,base,out){
   const content=renderArticle(data,recs,showHeadline,highlights);
   let preview=content;
   for(const item of bodyImages)preview=preview.replaceAll(item.placeholder,item.local_path);
+  const square=await makeSquare(out,data.square_crop??(data.person?'left':null));
   const manifest={
     title:data.title,author:'AI Pioneer',digest:data.digest,preview_only:Boolean(data.preview_only),
-    content_html_path:'content.html',cover_path:'cover.jpg',content_source_url:data.content_source_url||'',
-    body_images:bodyImages,layout:{version:'2.0',highlights:highlights.checks,section_count:data.sections.length,show_headline:showHeadline,
+    content_html_path:'content.html',cover_path:'cover.jpg',...draftOptions(data,square),
+    body_images:bodyImages,layout:{version:'2.0',highlights_panel:hasPanel(data),interview_photo:!!data.interview_photo,highlights:highlights.checks,section_count:data.sections.length,show_headline:showHeadline,
       training_url:training.url,recommendation_urls:recs.map(r=>r.url)}
   };
   const write=(file,value)=>fs.writeFileSync(path.join(out,file),typeof value==='string'?value:JSON.stringify(value,null,2));
@@ -211,8 +216,9 @@ async function build(data,base,out){
     html:content.length<20000&&Buffer.byteLength(content)<MB,
     images:bodyImages.every(i=>fs.statSync(path.join(out,i.local_path)).size<MB),
     cover:fs.statSync(path.join(out,'cover.jpg')).size<=10*MB};
+  if(content.length+bodyImages.length*150>=20000)console.warn('正文接近微信长度上限，上传时请复核图片链接替换后的实际长度。');
   const dimensions=async file=>{const m=await sharp(path.join(out,file)).metadata();return [m.width,m.height];};
-  write('build-check.json',{limits,recommendations:recs.length,hero_dimensions:await dimensions('hero.jpg'),cover_dimensions:await dimensions('cover.jpg')});
+  write('build-check.json',{limits,square,interview_photo:!!data.interview_photo,recommendations:recs.length,hero_dimensions:await dimensions('hero.jpg'),cover_dimensions:await dimensions('cover.jpg')});
   if(!Object.values(limits).every(Boolean))throw Error('Check build-check.json before uploading. Content has not been truncated.');
   write('article.json',manifest);
   console.log(JSON.stringify({output:out,limits}));
