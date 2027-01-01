@@ -15,7 +15,7 @@
       "path": "ai-pioneer-1019",
       "entrypoint": "ai-pioneer-1019/SKILL.md",
       "display_name": "AI Pionner 1019 新版",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "included_in_writing_sync": true,
       "status": "available"
     },
