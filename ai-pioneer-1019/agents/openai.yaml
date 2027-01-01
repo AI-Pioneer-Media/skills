@@ -1,6 +1,6 @@
 interface:
   display_name: "AI Pionner 1019 新版"
-  short_description: "AI Pioneer 公众号双尺寸首图、正文、会员卡、往期推荐与手机预览"
-  default_prompt: "使用 $ai-pioneer-1019 为我的 AI Pioneer 文章生成白底朱红刊头、双尺寸首图和完整排版，插入 C 版会员卡及培训优先的往期推荐，先给我手机预览。"
+  short_description: "AI Pioneer 公众号原稿排版、双尺寸首图、会员卡、推荐与离线审稿"
+  default_prompt: "使用 $ai-pioneer-1019 按定稿设计排版这篇公众号文章，保留原文和已有图片，制作首图和分享封面，给我手机长图和可单独转发的离线审稿页，先不上传。"
 policy:
   allow_implicit_invocation: true

@@ -197,4 +197,4 @@ if(require.main===module){
   const data=JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
   build(data,path.dirname(path.resolve(file)),path.resolve(dir)).catch(e=>{console.error(e.message);process.exitCode=1;});
 }
-module.exports={build};
+module.exports={build,wrap,esc,articleKey};

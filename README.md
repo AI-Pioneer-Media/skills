@@ -10,7 +10,7 @@ AI Pioneer 中文视频号的访谈剪辑与封面，以及公众号的写作、
 
 ## 当前默认：AI Pionner 1019 新版
 
-[AI Pioneer 公众号排版技能 v2.0](ai-pioneer-1019/SKILL.md) 把白底朱红刊头、正文首图、分享封面、正文和固定尾部组件放进同一套流程。输入本期文稿和往期文章信息，即可生成三种手机宽度的预览。试排无需公众号账号。
+[AI Pioneer 公众号排版技能 v2.1](ai-pioneer-1019/SKILL.md) 可直接接收编辑交给 Codex 的文稿，生成首图、分享封面、完整排版和三种宽度的手机预览。将 `share.html` 单独发给审稿人，对方用浏览器就能离线看完整图文。试排无需公众号账号。
 
 ![AI PIONEER 刊头](ai-pioneer-1019/assets/banner.png)
 
@@ -22,29 +22,27 @@ AI Pioneer 中文视频号的访谈剪辑与封面，以及公众号的写作、
 请用 $skill-installer 安装 https://github.com/AI-Pioneer-Media/skills/tree/main/ai-pioneer-1019
 ```
 
-重新开始会话后即可使用。第一次可从内置示例开始。
+重新开始会话，把文稿、配图和要推荐的已发文章交给 Codex。
 
 ```text
-使用 $ai-pioneer-1019 跑一遍内置示例，给我 390px 手机预览，先不上传。
+使用 $ai-pioneer-1019 按定稿设计排版这篇公众号文章。保留原文和配图，输出正文首图、分享封面、手机长图和离线审稿页，先不上传。
 ```
 
-```text
-使用 $ai-pioneer-1019 排版这篇文章，保留原文。制作 3:2 正文首图和宽版分享封面，在培训卡后推荐我给的两篇文章，先给我手机预览。
-```
-
-也可直接在 `ai-pioneer-1019` 目录运行以下命令。使用 Node.js 20.9+、npm 和中文字体。无法读取微信公开原封面时，依赖装好后运行 `npm run demo -- --offline`。
+也可直接复制[可编辑的 Markdown 稿件](ai-pioneer-1019/assets/article.md)到本期目录，替换正文后运行下面的命令。首次运行请在 `ai-pioneer-1019` 目录安装依赖，需 Node.js 20.9+、npm 和中文字体。
 
 ```sh
 npm ci
 npx playwright install chromium
-npm run demo
+npm run layout -- "../本期/稿件.md"
 ```
+
+想先看定稿效果，可在装好依赖后运行 `npm run demo -- --offline`。有网络时运行 `npm run demo` 可同时查看两张往期推荐。排版完成后，审稿看 `share.html`，手机长图看 `preview-390.png`，原图文件为 `hero.jpg` 和 `cover.jpg`。
 
 ### 每期自动保留
 
 - 刊头为白底纯朱红超大字标，正文首图与刊头等宽，另做一张约 2.34:1 的分享封面。
 - 正文 15px，字距 1.5px，行高 1.75 倍，两侧各 16px，段间距 12px。朱红 28px 序号和 18px 章节标题分行排。
-- 结语与“全文完”之后是 C 版会员卡。往期推荐固定首位为 AI PIONEER × 职坐标培训专区，之后使用真实文章的原封面，最后放“与AI先行者同行”尾图。
+- 结语与“全文完”之后是 C 版会员卡，标题中的“加入”为品牌朱红。推荐首位固定为 AI PIONEER × 职坐标培训专区，之后使用真实文章的原封面，最后放“与AI先行者同行”尾图。
 
 [<img src="ai-pioneer-1019/assets/ai-pioneer-club-C.png" width="360" alt="加入AI先行者社群 · C 版会员卡">](ai-pioneer-1019/assets/club-card.html)
 
@@ -65,7 +63,7 @@ npm run demo
 | Skill | 用途 | 配套内容 |
 | --- | --- | --- |
 | [ai-pioneer-interview](ai-pioneer-interview/SKILL.md) | 访谈原文型文章：短导读、完整问答、短结尾 | 最终发布案例差异、素材翻译规范、专用排版构建器与草稿流程 |
-| [ai-pioneer-1019](ai-pioneer-1019/SKILL.md) | 公众号默认排版 v2.0 | 刊头、双尺寸首图、正文、C 版会员卡、培训首卡、往期推荐、尾图、手机预览与草稿脚本 |
+| [ai-pioneer-1019](ai-pioneer-1019/SKILL.md) | 公众号默认排版 v2.1 | Markdown 与 JSON 稿件、双尺寸首图、C 版会员卡、培训首卡、往期推荐、品牌尾图、手机长图、离线审稿与草稿脚本 |
 | [ai-pioneer-deep-writing](ai-pioneer-deep-writing/SKILL.md) | AI / 科技领域深度公众号写作，重视争点、事实核验、证据链与真实配图 | 质量检查 Python 脚本、标杆文章参考、Codex 配置 |
 | [aipioneer-yotube](aipioneer-yotube/SKILL.md) | 将 YouTube 访谈、演讲或播客重组为中文深度文章 | 写作与排版规范、示例、质量门槛、预览及草稿上传脚本 |
 | [aipioneer-style](aipioneer-style/SKILL.md) | 历史排版与视觉组件，按明确指定使用 | v1–v4 样式文档、现有 HTML 模板与元数据 |
