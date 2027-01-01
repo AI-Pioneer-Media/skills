@@ -6,15 +6,15 @@
 
 草稿上传使用 `article.json` 与图片占位符版本的 `content.html`；脚本将图片上传微信后替换占位符，不上传本地 file URL 或 data URL。构建器不会发布内容。
 
-用户明确要求存草稿时，可用同仓库的 `ai-pioneer-1019/scripts/Save-WeChatDraft.ps1`；先读该技能 [微信草稿说明](../../ai-pioneer-1019/references/wechat.md)。该脚本只存/更新草稿，不公开群发。其本地凭据方案不适用时，使用已授权后台或当前环境可靠发布器，不索要用户把密钥写到聊天或提交到 Git。
+用户明确要求存草稿时，可用同仓库的 `ai-pioneer-design-1/scripts/Save-WeChatDraft.ps1`；先读该技能 [微信草稿说明](../../ai-pioneer-design-1/references/wechat.md)。该脚本只存/更新草稿，不公开群发。其本地凭据方案不适用时，使用已授权后台或当前环境可靠发布器，不索要用户把密钥写到聊天或提交到 Git。
 
 ```powershell
-pwsh -NoProfile -File <repo>/ai-pioneer-1019/scripts/Save-WeChatDraft.ps1 -ArticleJsonPath <issue>/render-v1/article.json -OutputDirectory <issue>/upload-v1
+pwsh -NoProfile -File <repo>/ai-pioneer-design-1/scripts/Save-WeChatDraft.ps1 -ArticleJsonPath <issue>/render-v1/article.json -OutputDirectory <issue>/upload-v1
 ```
 
 现有草稿先读回，与用户最新后台内容对比，再更新同篇草稿；保留快照。来源未知的旧本地稿不能覆盖远端。超时可能已写入，先查状态，不盲目重复创建。
 
-通用发布器的样式检查若只支持 1019 默认参数，不能据其默认值把访谈改回通用版式。保留本技能的 15px/2/0.3px 与黑色标题，并直接检查微信读回 HTML 的实际视觉。发布器的长度或图片限制也不是缩写访谈的授权；先核实当前平台限制，再压缩冗余标签或与用户协商拆篇。
+新稿按 Design 1 检查金句、白底双图、会员二维码和推荐链接。用户指定历史版式时保留对应旧样式。若超出长度限制，先检查冗余标签，不能擅自删掉访谈回答。
 
 ## 核验与公开发布
 

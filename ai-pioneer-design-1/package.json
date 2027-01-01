@@ -1,6 +1,6 @@
 {
-  "name": "ai-pioneer-1019",
-  "version": "2.1.0",
+  "name": "ai-pioneer-design-1",
+  "version": "2.2.0",
   "private": true,
   "description": "AI Pioneer WeChat article design, Club invitation and mobile preview",
   "engines": {"node": ">=20.9.0"},
@@ -8,7 +8,8 @@
     "layout": "node scripts/layout.cjs",
     "demo": "node scripts/demo.cjs",
     "build": "node scripts/build.cjs",
-    "preview": "node scripts/preview.cjs"
+    "preview": "node scripts/preview.cjs",
+    "test": "node --test scripts/design.test.cjs"
   },
   "dependencies": {
     "jsqr": "1.4.0",

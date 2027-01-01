@@ -11,11 +11,11 @@
       "status": "available"
     },
     {
-      "name": "ai-pioneer-1019",
-      "path": "ai-pioneer-1019",
-      "entrypoint": "ai-pioneer-1019/SKILL.md",
-      "display_name": "AI Pionner 1019 新版",
-      "version": "2.1.0",
+      "name": "ai-pioneer-design-1",
+      "path": "ai-pioneer-design-1",
+      "entrypoint": "ai-pioneer-design-1/SKILL.md",
+      "display_name": "AI Pioneer Design 1",
+      "version": "2.2.0",
       "included_in_writing_sync": true,
       "status": "available"
     },

@@ -2,12 +2,12 @@
 name: aipioneer-style
 description: |
   AI Pioneer 历史排版样式 v1.0，用户明确要求旧版纯黑风格时使用。
-  当前默认是 ai-pioneer-1019；本文件保留旧版 80px 章节数字、纯黑强调与圆角图片规范。
+  当前默认是 ai-pioneer-design-1；本文件保留旧版 80px 章节数字、纯黑强调与圆角图片规范。
 ---
 
 # AI Pioneer 样式 v1.0
 
-> 自 2026-10-19 起，常规 AI Pioneer 排版使用 [AI Pionner 1019 新版](../ai-pioneer-1019/SKILL.md)。下文只适用于用户明确指定的历史纯黑版。
+> 自 2026-10-19 起，常规 AI Pioneer 排版使用 [AI Pioneer Design 1](../ai-pioneer-design-1/SKILL.md)。下文只适用于用户明确指定的历史纯黑版。
 
 ## 版本信息
 

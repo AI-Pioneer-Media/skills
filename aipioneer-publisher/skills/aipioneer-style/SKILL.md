@@ -11,7 +11,7 @@ description: |
 
 - **版本**: v1.0
 - **名称**: AI Pioneer 纯黑样式
-- **状态**: 历史原型内嵌样式；当前 AI Pioneer 默认使用仓库顶层 ai-pioneer-1019
+- **状态**: 历史原型内嵌样式；当前 AI Pioneer 默认使用仓库顶层 ai-pioneer-design-1
 - **创建时间**: 2026-04-17
 
 ## 设计原则

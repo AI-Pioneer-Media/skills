@@ -10,7 +10,7 @@ function checkMarkup(content, images, links) {
   let image = 0, link = 0;
   for (const tag of content.match(/<[^<>]*>|[<>]/g) || []) {
     const bare = tag.replace(/ style="(?:[-\w .:#;,%']|&quot;|rgba\([\d., ]+\))*"(?= \/>$|>$)/, '');
-    if (/^<(?:\/?(?:section|p|h2|h3)|br \/|\/a)>$/.test(bare)) continue;
+    if (/^<(?:\/?(?:section|p|h2|h3|strong)|br \/|\/a)>$/.test(bare)) continue;
     const slot = bare.match(/^<img src="(\w+)" alt="[^"<>]*" \/>$/);
     if (slot && slot[1] === images[image]?.placeholder) { image++; continue; }
     if (link < links.length && bare === `<a href="${esc(links[link])}">`) { link++; continue; }

@@ -9,6 +9,8 @@ async function layout(data,base,out) {
   await build(data,base,out);
   execFileSync(process.execPath,[path.join(__dirname,'preview.cjs'),out],{stdio:'inherit'});
   const share=await require('./share.cjs').exportShare(out);
+  const copy=await require('./copy.cjs').exportCopy(out);
+  console.log('可复制图文',copy);
   console.log('单文件审稿',share);
   console.log('手机长图',path.join(out,'preview-390.png'));
   if(data.preview_only)console.log('本次仅供预览，草稿上传已禁用。');

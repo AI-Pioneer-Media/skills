@@ -46,7 +46,7 @@ def build(input_path, output_path):
         if not (raw.startswith(b'\x89PNG\r\n\x1a\n') or raw.startswith(b'\xff\xd8\xff')):
             raise ValueError('File does not have a PNG/JPEG signature: ' + str(path))
         return path
-    brand = Path(__file__).resolve().parents[2] / 'ai-pioneer-1019' / 'assets'
+    brand = Path(__file__).resolve().parents[2] / 'ai-pioneer-design-1' / 'assets'
     header = local(data['header']) if data.get('header') else local(str(brand / 'header-card.jpg'))
     cover = local(data['cover'])
     for item in data.get('opening_images', []):

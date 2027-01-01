@@ -3,6 +3,7 @@
 // A deliberately small, plain-text article format. No HTML or executable front matter.
 const {realpathSync}=require('node:fs');
 const path=require('node:path');
+const {markdownHighlights}=require('./highlights.cjs');
 
 function paragraphs(text) {
   return text.trim().split(/\n[ \t]*\n+/).map(s=>s.trim()).filter(Boolean);
@@ -68,8 +69,8 @@ function parseMarkdown(text,base=process.cwd()) {
   });
   const body=[...data.intro,...data.sections.flatMap(s=>s.paragraphs),...data.conclusion];
   if(body.some(p=>/^全文完\s*$/m.test(p)))throw Error('请去掉手填的“全文完”，由模板自动添加。');
-  if(body.some(p=>/\[[^\]\n]*\]\(|^\s*(?:~~~|```|>\s)|\*\*[^*]+\*\*|<(?:img|a|iframe|video|script)\b/im.test(p)))
+  if(body.some(p=>/\[[^\]\n]*\]\(|^\s*(?:~~~|```)|<(?:img|a|iframe|video|script)\b/im.test(p)))
     throw Error('正文含链接、配图或富文本，请按 references/build.md 保留这些内容后单独排版。');
-  return data;
+  return markdownHighlights(data);
 }
 module.exports={parseMarkdown};

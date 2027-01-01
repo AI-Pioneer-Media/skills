@@ -2,7 +2,7 @@
 
 ## 首次使用
 
-进入含 `SKILL.md` 和 `package-lock.json` 的 `ai-pioneer-1019` 目录，安装 Node.js 20.9+、npm 和中文字体。推荐 Noto Sans SC、苹方或微软雅黑。
+进入含 `SKILL.md` 和 `package-lock.json` 的 `ai-pioneer-design-1` 目录，安装 Node.js 20.9+、npm 和中文字体。推荐 Noto Sans SC、苹方或微软雅黑。
 
 ```sh
 npm ci
@@ -17,7 +17,7 @@ npm run demo
 把本期稿件、需要保留的图片和往期文章发给 Codex。推荐卡可附原封面文件。可以直接发这句指令。
 
 ```text
-使用 $ai-pioneer-1019 排版这份原稿，保留文字和配图。准备正文首图和分享封面，培训卡固定第一位。给我 390px 手机长图和离线审稿页，先不上传。
+使用 $ai-pioneer-design-1 排版这份原稿，保留文字和配图。准备正文首图和分享封面，培训卡固定第一位。给我 390px 手机长图和离线审稿页，先不上传。
 ```
 
 ## 复制 Markdown 模板
@@ -39,11 +39,44 @@ npm run layout -- "../本期/稿件.md"
 ![原封面](images/给AI打分的人.jpg)
 ```
 
-Markdown 入口只处理上述纯文本结构。带有正文配图、富文本、引语或其他链接的稿件请保留原始素材，按下文使用 JSON 或调整现有 HTML。标题过长时精简封面短标题，保留文章原题。
+Markdown 还支持下方两种金句标记。带有正文配图、富文本、引语或其他链接的稿件请保留原始素材，按下文使用 JSON 或调整现有 HTML。标题过长时精简封面短标题，保留文章原题。
 
 每次运行会在稿件旁新建 `render-时间戳` 目录，也可在命令末尾指定新目录。发给审稿人时只需交付其中的 `share.html`，或选择手机长图。阅读正文与看图无需联网，打开链接及访问二维码目标需要联网。
 
 Markdown 生成的可编辑稿件位于 `render-时间戳/input.json`，与 `share.html` 在同一目录。它保留了稿件内容及本地原封面引用，默认仅供预览。用户要求存草稿时，在同一目录另存一份正式 JSON，确认内容、摘要和真实推荐已齐全，再用正式副本重新构建。不要直接改上传清单或示例稿。
+
+## 金句输入
+
+先标原文，再渲染。按内容判断是否适合强调，构建器不会代替编辑选择。只做格式调整时，先保留输入副本。
+
+**Markdown** 支持在原段落里给连续文字加 `**`，独立金句用 `> ` 开头。独立金句可写一行，或者连续两行分别以 `> ` 开头。与上下段之间空一行。不支持嵌套强调、原始 HTML 或任意样式。
+
+```md
+销售记住的是周五。**测试负责人还在等最后一轮结果。**
+
+> 如果测试通过，
+> 周五就能上线。
+```
+
+**JSON** 保留原段落，在顶层 `highlights` 里引用原句，避免手写标签。以下是两种写法对应的字段片段。
+
+```json
+{
+  "sections": [{
+    "title": "条件落在了哪里？",
+    "paragraphs": ["销售记住的是周五。测试负责人还在等最后一轮结果。", "如果测试通过，周五就能上线。"]
+  }],
+  "highlights": [
+    {"section": 1, "type": "inline", "quote": "测试负责人还在等最后一轮结果。"},
+    {"section": 1, "type": "display", "quote": "如果测试通过，周五就能上线。", "breakAfter": "如果测试通过，"}
+  ]
+}
+```
+
+- `section` 用从 1 开始的章节序号，导语或结语用 `"intro"` 或 `"conclusion"`。每条 `quote` 必须与所在位置原文一致，标点、空格也要对齐。文字重叠、匹配不到或无法唯一定位时停止，不猜测原句。
+- 同节重复出现时，加 `paragraph` 指定从 1 开始的段号。若一段内仍有重句，配合 `offset` 指定段内从 0 起算的 JavaScript 字符串索引。Markdown 会自动记录位置。
+- `breakAfter` 仅用于独立金句，填第一行的完整前缀。选中同一回答里相邻的两个完整短段时，可填两段连写的 `quote` 和第一段的 `breakAfter`，不得跨说话人。只标记发言内容。时间码和说话人可在选句里另记 `start`、`speaker` 供编校复核。若章节同时提供 `turns`（每项按时间码、姓名、一个或多个原文段落排列），构建器会核对标记对应的发言。
+- 访谈可将 `person.name` 设为嘉宾，并用 `speakers` 列出其他说话人。段首写姓名、一个全角空格、原话。构建器自动区分姓名颜色。首段只写 `HIGHLIGHTS` 时，按导读标识排版。保留每个真实追问，分段处无需重复署名。
 
 ## JSON 与已有文章
 
@@ -52,11 +85,14 @@ Markdown 生成的可编辑稿件位于 `render-时间戳/input.json`，与 `sha
 | 字段 | 填写方法 |
 | --- | --- |
 | `title`、`digest` | 公众号标题最多 32 字，摘要最多 120 字。作者自动填 AI Pioneer。 |
-| `cover` | 用 `lines` 填 1 至 2 行短标题，可加 `label` 栏目名。人物专用图改用 `hero_path`、`cover_path`，二选一的规则见[首图规范](cover.md)。 |
-| `hero_alt`、`person` | 可选图片说明。人物信息提供 `name` 和 `role`，用于图片替代文字。自备图上的人名与职务需事先排好。 |
+| `cover` | 用 `lines` 填 1 至 2 行短标题，可加 `label` 栏目名。人物可传透明人像或自备双图，具体规则见[首图规范](cover.md)。 |
+| `hero_alt`、`person` | 人物用 `name`、`role`。提供 `person.portrait_path` 即从透明人像生成白底双图。或提供排好版的 `hero_path` 和 `cover_path`。 |
 | `headline` | 可选正文主标题。与模板标题或自备图的 `hero_alt` 相同时自动省略。人工核对近义重复。 |
 | `intro`、`conclusion` | 分别为导语和实质结语的非空段落数组。不要手填“写在最后”或“全文完”。 |
 | `sections` | 每节含不带序号的 `title` 和非空数组 `paragraphs`。可选 `quote` 含 `text` 和 `attribution`。注明引语来源，编辑归纳标明“编辑提炼”。短文可用 `[]`。 |
+| `highlights` | 全文的金句清单，格式见上。与章节末带署名的单独引文 `quote` 分开。 |
+| `source_credit` | 可选的图片来源说明，排在导读后。 |
+| `sections[].note`、`aside`、`figure` | 章节后的短注为字符串。编辑旁注用 `{"title":"财报旁注","paragraphs":["说明"]}`。图用 `{"path":"images/chart.png","alt":"图示说明","caption":"图注与来源"}`，按章节顺序插入并加入图片清单。 |
 | `recommendations` | 培训卡后追加 1 至 3 篇已发布的往期文章，通常 2 篇。培训卡自动插入，勿重复填写。 |
 | `content_source_url` | 可选。只有本期需要“阅读原文”时填写对应真实地址。 |
 
@@ -76,22 +112,24 @@ npm run layout -- ../issue/input.json ../issue/render-v1
 npm run build -- ../issue/input.json ../issue/render-v1
 npm run preview -- ../issue/render-v1
 node scripts/share.cjs ../issue/render-v1
+node scripts/copy.cjs ../issue/render-v1
 ```
 
 使用空目录或尚未创建的目录。程序会拒绝覆盖现有输出。正文 HTML 需少于 20000 字符且小于 1 MB，单张正文图小于 1 MB，分享封面最多 10 MB。用 `build-check.json` 定位超限项，优先优化样式或编码，保留全文。上传后图片地址变长，草稿脚本会再检查一次。
 
 | 文件 | 用途 |
 | --- | --- |
+| `公众号排版-可复制.html` | 分别复制标题、摘要和完整图文。微信端粘贴后再核对图片是否接收、二维码是否可识别、推荐链接及尾图是否齐全。 |
 | `share.html` | 给同事审稿的独立文件，正文图片全部内嵌。不能当作微信上传模板。 |
 | `preview.html`、`preview-390.png` | 本地工作预览及手机长图。工作预览依赖同目录图片。 |
 | `hero.jpg`、`cover.jpg` | 分别用于正文和微信分享。 |
 | `recommendation-N.html`、`source-cover-N.*`、`recommendation-N.jpg` | 便于核对原封面和裁切。第 1 栏为固定培训图，动态卡从第 2 栏开始。 |
-| `preview-checks.json`、`preview-宽度-区域.png` | 360、390、430px 的版面、图片、二维码及链接检查结果与局部截图。 |
+| `preview-checks.json`、`preview-宽度-区域.png` | 360、390、430px 的版面、图片、二维码及链接检查结果与局部截图。`shortTails` 列出末行仅一两个字的段落，供人工查看，不阻止导出。支持 `text-wrap:pretty` 的浏览器会尝试改善换行，最终效果以微信为准。 |
 | `content.html`、`article.json` | 微信行内样式模板和素材清单，交给[草稿脚本](wechat.md)使用。模板中的图片占位符尚未替换。 |
 
 ## 保留正文配图
 
-已有 HTML 可按[视觉规范](design.md)局部修改。新增配图时在相关段落后放入组件，替换说明和占位符。在 `article.json` 的 `body_images` 中按出现顺序插入 `{"placeholder":"__BODY_IMAGE_1__","local_path":"figure-1.jpg"}`。图片放在输出目录内。在 `preview.html` 同一位置添加对应组件，用 `figure-1.jpg` 代替占位符。增减章节时同步 `layout.section_count`，然后重新预览。
+新稿优先使用上述章节的 `figure` 字段。已有 HTML 可按[视觉规范](design.md)局部修改。新增配图时在相关段落后放入组件，替换说明和占位符。在 `article.json` 的 `body_images` 中按出现顺序插入 `{"placeholder":"__BODY_IMAGE_1__","local_path":"figure-1.jpg"}`。图片放在输出目录内。在 `preview.html` 同一位置添加对应组件，用 `figure-1.jpg` 代替占位符。增减章节时同步 `layout.section_count`，然后重新预览。
 
 ```html
 <p style="margin:20px 0 6px;line-height:0;"><img src="__BODY_IMAGE_1__" alt="图片内容" style="display:block;width:100%;height:auto;" /></p>

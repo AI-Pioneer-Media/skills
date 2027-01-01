@@ -8,27 +8,27 @@ AI Pioneer 中文视频号的访谈剪辑与封面，以及公众号的写作、
 
 使用 `$aipioneer-video` 制作中文视频号访谈。交付嘉宾原声竖屏成片、双语字幕、3:4 与 9:16 封面及发布文案。三行朱红标题、各档字号、单行与双行留白都有对应的渲染参数和抽帧验收方法。[技能入口](aipioneer-video/SKILL.md) · [字号与排版定稿](aipioneer-video/references/zh-wechat-interview.md)
 
-## 当前默认：AI Pionner 1019 新版
+## 默认公众号设计 · AI Pioneer Design 1
 
-[AI Pioneer 公众号排版技能 v2.1](ai-pioneer-1019/SKILL.md) 可直接接收编辑交给 Codex 的文稿，生成首图、分享封面、完整排版和三种宽度的手机预览。将 `share.html` 单独发给审稿人，对方用浏览器就能离线看完整图文。试排无需公众号账号。
+[AI Pioneer 公众号排版技能 v2.2](ai-pioneer-design-1/SKILL.md) 可直接接收编辑交给 Codex 的文稿，生成首图、分享封面、完整排版和三种宽度的手机预览。将 `share.html` 单独发给审稿人，对方用浏览器就能离线看完整图文。试排无需公众号账号。
 
-![AI PIONEER 刊头](ai-pioneer-1019/assets/banner.png)
+![AI PIONEER 刊头](ai-pioneer-design-1/assets/banner.png)
 
 ### 给编辑同事
 
-在 Codex 中发送下面的安装指令。已有同名技能时先比较并保留本地修改。
+在 Codex 中发送下面的安装指令。原 `ai-pioneer-1019` 已更名为 `ai-pioneer-design-1`。升级时先保留旧版自定义修改，安装新版并检查新入口。使用访谈技能的同事请同步更新 `ai-pioneer-interview`，它会按新名称查找品牌素材。
 
 ```text
-请用 $skill-installer 安装 https://github.com/AI-Pioneer-Media/skills/tree/main/ai-pioneer-1019
+请用 $skill-installer 安装 https://github.com/AI-Pioneer-Media/skills/tree/main/ai-pioneer-design-1
 ```
 
 重新开始会话，把文稿、配图和要推荐的已发文章交给 Codex。
 
 ```text
-使用 $ai-pioneer-1019 按定稿设计排版这篇公众号文章。保留原文和配图，输出正文首图、分享封面、手机长图和离线审稿页，先不上传。
+使用 $ai-pioneer-design-1 按定稿设计排版这篇公众号文章。保留原文和配图，逐节突出金句和追问，输出正文首图、分享封面、手机长图、可复制图文和离线审稿页，先不上传。
 ```
 
-也可直接复制[可编辑的 Markdown 稿件](ai-pioneer-1019/assets/article.md)到本期目录，替换正文后运行下面的命令。首次运行请在 `ai-pioneer-1019` 目录安装依赖，需 Node.js 20.9+、npm 和中文字体。
+也可直接复制[可编辑的 Markdown 稿件](ai-pioneer-design-1/assets/article.md)到本期目录，替换正文后运行下面的命令。首次运行请在 `ai-pioneer-design-1` 目录安装依赖，需 Node.js 20.9+、npm 和中文字体。
 
 ```sh
 npm ci
@@ -40,13 +40,14 @@ npm run layout -- "../本期/稿件.md"
 
 ### 每期自动保留
 
-- 刊头为白底纯朱红超大字标，正文首图与刊头等宽，另做一张约 2.34:1 的分享封面。
+- 刊头为白底纯朱红超大字标，正文首图与刊头等宽，另做一张约 2.34:1 的分享封面。人物双图均用纯白底，无左侧红块或竖条，支持从透明半身像自动排版。
+- 关键短句用朱红大字独立排印，追问、条件和转折在原段加粗。Markdown 可用 `> ` 和 `**…**`，[JSON 可按原句定位](ai-pioneer-design-1/references/build.md#金句输入)。可复制页面支持单独复制标题、摘要和带图片的正文。
 - 正文 15px，字距 1.5px，行高 1.75 倍，两侧各 16px，段间距 12px。朱红 28px 序号和 18px 章节标题分行排。
 - 结语与“全文完”之后是 C 版会员卡，标题中的“加入”为品牌朱红。推荐首位固定为 AI PIONEER × 职坐标培训专区，之后使用真实文章的原封面，最后放“与AI先行者同行”尾图。
 
-[<img src="ai-pioneer-1019/assets/ai-pioneer-club-C.png" width="360" alt="加入AI先行者社群 · C 版会员卡">](ai-pioneer-1019/assets/club-card.html)
+[<img src="ai-pioneer-design-1/assets/ai-pioneer-club-C.png" width="360" alt="加入AI先行者社群 · C 版会员卡">](ai-pioneer-design-1/assets/club-card.html)
 
-[示例输入](ai-pioneer-1019/assets/example.json) · [构建与预览](ai-pioneer-1019/references/build.md) · [首图与封面](ai-pioneer-1019/references/cover.md) · [设计规范](ai-pioneer-1019/references/design.md) · [培训卡](ai-pioneer-1019/assets/ai-training-card.png) · [品牌尾图](ai-pioneer-1019/assets/ending-card.jpg) · [微信草稿](ai-pioneer-1019/references/wechat.md)
+[示例输入](ai-pioneer-design-1/assets/example.json) · [构建与预览](ai-pioneer-design-1/references/build.md) · [首图与封面](ai-pioneer-design-1/references/cover.md) · [设计规范](ai-pioneer-design-1/references/design.md) · [培训卡](ai-pioneer-design-1/assets/ai-training-card.png) · [品牌尾图](ai-pioneer-design-1/assets/ending-card.jpg) · [微信草稿](ai-pioneer-design-1/references/wechat.md)
 
 演示稿已设置上传保护。实际保存草稿需要单独授权和本机账号配置。技能包不含账号、每期素材或草稿回执。
 
@@ -54,16 +55,16 @@ npm run layout -- "../本期/稿件.md"
 
 ### 访谈原文型：2026-11-24 最终发布案例
 
-[ai-pioneer-interview](ai-pioneer-interview/SKILL.md) 固定「短 Highlights → 完整中文问答 → 短结尾」的访谈流程，覆盖选题、素材与许可核验、截图、翻译、可复制 HTML、草稿及发布状态核验。标准来自 [Tao Lin 最终发布版](https://mp.weixin.qq.com/s/t_3Nj-9mtaTM5hqfH59Xgg)。此类型采用15px正文、2倍行高、0.3px字距、朱红28px序号与黑色18px标题；优先于通用1019排版默认值。保留完整问答，往期推荐之后以一张「与AI先行者同行」品牌卡收尾。
+[ai-pioneer-interview](ai-pioneer-interview/SKILL.md) 固定「短 Highlights → 完整中文问答 → 短结尾」的访谈流程，覆盖选题、素材与许可核验、截图、翻译、可复制 HTML、草稿及发布状态核验。标准来自 [Tao Lin 最终发布版](https://mp.weixin.qq.com/s/t_3Nj-9mtaTM5hqfH59Xgg)。访谈写作沿用访谈技能，新稿视觉默认使用 [Design 1](ai-pioneer-design-1/SKILL.md) 的白底双图、两级金句和固定文末组件。保留完整问答，往期推荐之后以一张「与AI先行者同行」品牌卡收尾。
 
 ```text
-使用 $ai-pioneer-interview，把这期访谈做成短 Highlights、完整中文问答和短结尾，生成可复制 HTML，先不发布。
+使用 $ai-pioneer-interview 写作，按 $ai-pioneer-design-1 排版，把这期访谈做成短 Highlights、完整中文问答和短结尾，生成可复制 HTML，先不发布。
 ```
 
 | Skill | 用途 | 配套内容 |
 | --- | --- | --- |
 | [ai-pioneer-interview](ai-pioneer-interview/SKILL.md) | 访谈原文型文章：短导读、完整问答、短结尾 | 最终发布案例差异、素材翻译规范、专用排版构建器与草稿流程 |
-| [ai-pioneer-1019](ai-pioneer-1019/SKILL.md) | 公众号默认排版 v2.1 | Markdown 与 JSON 稿件、双尺寸首图、C 版会员卡、培训首卡、往期推荐、品牌尾图、手机长图、离线审稿与草稿脚本 |
+| [ai-pioneer-design-1](ai-pioneer-design-1/SKILL.md) | 公众号默认排版 v2.2 | 白底人物双图、两级金句、可复制图文、Markdown 与 JSON 稿件、C 版会员卡、培训首卡、往期推荐、品牌尾图、手机长图、离线审稿与草稿脚本 |
 | [ai-pioneer-deep-writing](ai-pioneer-deep-writing/SKILL.md) | AI / 科技领域深度公众号写作，重视争点、事实核验、证据链与真实配图 | 质量检查 Python 脚本、标杆文章参考、Codex 配置 |
 | [aipioneer-yotube](aipioneer-yotube/SKILL.md) | 将 YouTube 访谈、演讲或播客重组为中文深度文章 | 写作与排版规范、示例、质量门槛、预览及草稿上传脚本 |
 | [aipioneer-style](aipioneer-style/SKILL.md) | 历史排版与视觉组件，按明确指定使用 | v1–v4 样式文档、现有 HTML 模板与元数据 |
@@ -90,12 +91,12 @@ npm run layout -- "../本期/稿件.md"
 | [cut-spoken-script](cut-spoken-script/SKILL.md) | 精简口播、增强具体性、删除无用表达 |
 | [aipioneer-publisher](aipioneer-publisher/SKILL.md) | 历史发布器原型与内嵌技能，执行前须补齐占位实现 |
 
-上表补充既有的 `ai-pioneer-deep-writing`、`aipioneer-yotube`、`ai-pioneer-1019`、`aipioneer-style`。
+上表补充既有的 `ai-pioneer-deep-writing`、`aipioneer-yotube`、`ai-pioneer-design-1`、`aipioneer-style`。
 
 ### 选择与品牌边界
 
 - Q叔文章：以 `qshu-wechat-writer` 为入口，按题材配合叙事、技术分析或审阅技能；不自动加入AI Pioneer品牌。
-- AI Pioneer文章：以深度写作或视频转稿技能组织内容，最终视觉按上方1019规范；用户明确选择优先。
+- AI Pioneer文章：以深度写作或视频转稿技能组织内容，最终视觉按上方 Design 1 规范；用户明确选择优先。
 - `douyinscriptv1` 与 `jackyshen-gen-short-video-script` 功能相近，选择其中一个即可。
 - 发布授权与账号配置属于每次实际任务，技能安装或下载不代表授权群发。
 
@@ -120,14 +121,14 @@ git clone https://github.com/AI-Pioneer-Media/skills.git
 ```text
 使用 $ai-pioneer-deep-writing 根据这些材料写一篇 AI Pioneer 深度文章。
 使用 $aipioneer-yotube 将这个 YouTube 视频转为公众号文章，先生成预览。
-使用 $ai-pioneer-1019 按 AI Pioneer 当前默认样式排版这篇文章。
+使用 $ai-pioneer-design-1 按 AI Pioneer 当前默认样式排版这篇文章。
 ```
 
 ## 运行条件与外部依赖
 
-历史技能来自 2026-09-09 的原始同步；1019 新版为后续新增的默认规范。旧文档中的 macOS / Windows 绝对路径和示例素材路径属于原作者环境，使用时替换为自己的技能安装目录、工作目录和素材位置。
+历史技能来自 2026-09-09 的原始同步；Design 1 是当前默认规范。旧文档中的 macOS / Windows 绝对路径和示例素材路径属于原作者环境，使用时替换为自己的技能安装目录、工作目录和素材位置。
 
-- **1019 新版** 使用 Node.js 20.9+、Playwright、Chromium、sharp 和 jsQR。安装方法见上方。草稿脚本使用 Windows 下的 PowerShell 7 和本机加密账号。
+- **Design 1** 使用 Node.js 20.9+、Playwright、Chromium、sharp 和 jsQR。安装方法见上方。草稿脚本使用 Windows 下的 PowerShell 7 和本机加密账号。
 
 - **深度写作**：质量检查脚本使用 Python 3.10+ 标准库。从本仓库根目录可运行：
 
@@ -140,7 +141,7 @@ git clone https://github.com/AI-Pioneer-Media/skills.git
 - **YouTube 转稿**：预览与上传脚本使用 Node.js，需支持全局 `fetch`、`FormData` 和 `Blob`。字幕准备工具已收录于 `youtube-ai-pioneer-draft/scripts/prepare_youtube_material.py`；安装该配套技能并配置字幕获取依赖。它的上传包装器仍依赖使用者工作区的 `scripts/wechat_draft_upload.py`，该外部脚本未随包提供。
 - **预览与发布**：`publish_aipioneer_yotube.mjs` 加 `--dry-run` 只生成预览；正式写入公众号前需用户明确授权，并通过 `WECHAT_APPID`、`WECHAT_APPSECRET` 环境变量配置自己的账号。
 - **样式模板**：HTML 中的 `image.jpg`、`header.png` 等为素材占位路径，使用时替换；文档中的 `npx aipioneer-publisher` 命令依赖另行安装的发布器，本仓库现包含该发布器的历史原型源码，但其中仍有占位实现；未验证该命令的外部包可用性，不应直接当作生产发布器。
-- **风格选择**：默认使用 `ai-pioneer-1019/SKILL.md`。旧纯黑 v1、v2–v4、YouTube 旧蓝绿规范和 A–H 封面仅在用户明确指定时采用；写作技能可以继续准备内容，最终视觉统一按 1019。
+- **风格选择**：默认使用 `ai-pioneer-design-1/SKILL.md`。旧纯黑 v1、v2–v4、YouTube 旧蓝绿规范和 A–H 封面仅在用户明确指定时采用；写作技能可以继续准备内容，最终视觉统一按 Design 1。
 
 ## 品牌物料
 
@@ -154,7 +155,7 @@ git clone https://github.com/AI-Pioneer-Media/skills.git
 | 文末关注引导 | `wechat/ai-pioneer-follow-banner.png` |
 | 文末星标指南 | `wechat/ai-pioneer-star-guide.png` |
 
-上表保留历史物料。1019 新稿文末依次为实质结语、全文完、C 版社群会员卡、往期推荐（培训卡置顶）、“与AI先行者同行”品牌尾图。使用包内定稿组件，按本期内容准备封面和正文配图。
+上表保留历史物料。Design 1 新稿文末依次为实质结语、全文完、C 版社群会员卡、往期推荐（培训卡置顶）、“与AI先行者同行”品牌尾图。使用包内定稿组件，按本期内容准备封面和正文配图。
 
 ## 封面风格库（A–H）
 

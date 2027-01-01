@@ -68,6 +68,55 @@ function inspect({layout, clubIndex, localImages}) {
       && numbers.length===layout.section_count && numbers.every((x,i)=>x.text===String(i+1).padStart(2,'0') && x.font==='28px' && x.line==='36.4px' && red(x))
       && headings.length===layout.section_count && headings.every(x=>x.font==='18px' && x.line==='27px' && red(x));
     report.typography={container,headline,paragraphs,numbers,headings,ok};
+    // Report narrow final lines without editing the writer's words or blocking export.
+    report.shortTails=[];
+    for(const [index,p] of [...body.querySelectorAll('p')].entries()){
+      const s=getComputedStyle(p);
+      if(!['15px','20px'].includes(s.fontSize)||p.offsetHeight<1.8*parseFloat(s.lineHeight))continue;
+      const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),nodes=[];
+      while(walker.nextNode())nodes.push(walker.currentNode);
+      const range=document.createRange();
+      let tail='',bottom=null;
+      scan:for(const node of nodes.reverse()){
+        for(let i=node.length;i;){
+          const end=i;
+          i-=i>=2 && /[\uDC00-\uDFFF]/.test(node.data[i-1])?2:1;
+          const char=node.data.slice(i,end);
+          if(!char.trim())continue;
+          range.setStart(node,i);range.setEnd(node,end);
+          const y=range.getBoundingClientRect().bottom;
+          if(bottom===null)bottom=y;
+          if(Math.abs(bottom-y)>parseFloat(s.lineHeight)/2)break scan;
+          tail=char+tail;
+          if([...tail].length>2)break scan;
+        }
+      }
+      if(tail&&[...tail].length<=2)report.shortTails.push({paragraph:index+1,tail,context:p.textContent.slice(-24)});
+    }
+    if(layout.highlights?.length){
+      const candidates=[...body.querySelectorAll('strong,p')];
+      const normal=s=>s.replace(/\s/g,'');
+      let cursor=0;
+      report.highlights=layout.highlights.map(({type,quote})=>{
+        const display=type==='display';
+        const j=candidates.findIndex((el,i)=>{
+          if(i<cursor||el.tagName!==(display?'P':'STRONG'))return false;
+          const label=el.firstElementChild;
+          const text=display&&label?.tagName==='STRONG'&&label.textContent.endsWith('　')?
+            el.textContent.slice(label.textContent.length):el.textContent;
+          return normal(text)===normal(quote) && (display ? getComputedStyle(el).fontSize==='20px' : !text.endsWith('　'));
+        });
+        if(j<0)return {type,quote,ok:false};
+        cursor=j+1;
+        const el=candidates[j],s=style(el),r=el.getBoundingClientRect();
+        const lines=display?Math.round(r.height/parseFloat(s.line)):el.getClientRects().length;
+        const ok=r.width>0&&r.left>=0&&r.right<=innerWidth&&s.weight==='700'&&
+          (display ? red(s)&&s.font==='20px'&&s.line==='31px'&&lines>=1&&lines<=2
+                   : s.font==='15px'&&s.color==='rgb(21, 21, 21)');
+        return {type,quote,lines,ok};
+      });
+      report.typography.ok=ok&&report.highlights.every(h=>h.ok);
+    }
   }
   if (v2) {
     const label = s=>[...root.querySelectorAll('p,span,strong,section,h2,h3')].filter(el=>el.textContent.trim()===s).at(-1);
@@ -139,6 +188,18 @@ async function main() {
       const r=await page.evaluate(inspect,{layout,clubIndex,localImages});
       await page.screenshot({path:output(''),fullPage:true});
       await page.screenshot({path:output('-top')});
+      if(r.highlights?.length){
+        const at=await page.evaluate(()=>{
+          const el=[...document.querySelectorAll('p')].find(p=>getComputedStyle(p).fontSize==='20px'&&getComputedStyle(p).color==='rgb(217, 61, 40)')||
+            [...document.querySelectorAll('strong')].find(p=>!p.textContent.endsWith('　'));
+          return el?.getBoundingClientRect().top;
+        });
+        if(Number.isFinite(at)){
+          await page.evaluate(t=>window.scrollTo(0,Math.max(0,t-310)),at);
+          await page.screenshot({path:output('-highlights')});
+          await page.evaluate(()=>window.scrollTo(0,0));
+        }
+      }
       if (r.typography && await page.locator('h2').first().isVisible()) {
         await page.locator('h2').first().scrollIntoViewIfNeeded();
         await page.screenshot({path:output('-body')});
@@ -158,6 +219,8 @@ async function main() {
         link.check=checkLink(link.href,first ? layout.training_url : layout.recommendation_urls?.[i],saved,first);
       });
       r.manualReview=r.links.flatMap((link,i)=>link.check==='manual-review'?[i+1]:[]);
+      for(const mark of r.highlights||[])if(!mark.ok)console.warn(r.width+'px 请核对金句字色、断行和位置',mark.quote);
+      if(r.shortTails?.length)console.warn(r.width+'px 有 '+r.shortTails.length+' 处短尾行，见检查报告 shortTails，供人工复核。');
       if (r.manualReview.length) console.warn('微信改写了文章短链，请人工核对推荐卡序号',r.manualReview);
       r.ok=r.width===r.scrollWidth && r.images.length===images.length && r.images.every(x=>x.loaded)
         && r.links.length===count && r.links.every(x=>x.images===1 && ['match','wechat','manual-review'].includes(x.check))
