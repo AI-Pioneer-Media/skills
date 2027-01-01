@@ -1,0 +1,43 @@
+{
+  "preview_only": true,
+  "title": "有了 AI，工作怎么变？",
+  "digest": "一份会议纪要里，少了一个“如果”。AI 帮人省下了整理录音的时间，谁来确认那些真正重要的细节？",
+  "cover": {
+    "lines": ["有了 AI，", "工作怎么变？"],
+    "label": "工作现场"
+  },
+  "intro": [
+    "散会了，AI 把一小时的讨论整理成三条待办。第一条写着“周五上线”。",
+    "你点开录音，听见同事说的是：“如果测试通过，周五就能上线。”"
+  ],
+  "sections": [
+    {
+      "title": "一句话里，谁做了决定？",
+      "paragraphs": [
+        "如果把“周五上线”发到群里，销售可能就会把日期告诉客户。测试负责人却还在等最后一轮结果。",
+        "这时，纪要可以写得更准确些。周五是目标日期，上线前还要确认测试结果。"
+      ]
+    },
+    {
+      "title": "给原话留个入口",
+      "paragraphs": [
+        "下次开完会，试着让 AI 把每条待办对应的录音时间也列出来。涉及交付日期、金额或负责人时，点回去听一听。"
+      ]
+    }
+  ],
+  "conclusion": ["AI 省下了整理录音的时间。发出纪要前，得有人把那个“如果”找回来。"],
+  "recommendations": [
+    {
+      "title": "邵艾伦孙宇晨4小时完整访谈：没钱、没人脉，年轻人该怎么开始？",
+      "url": "https://mp.weixin.qq.com/s/P8Q1JGLMro8QTj62T5yEsQ",
+      "cover_url": "https://mmbiz.qpic.cn/mmbiz_jpg/U0MJR2Z6x2nRjTRjH8n4em3cbpticK09ezwicFx4bvMTL3JciaqBznxicdo2340qKU1gbicNYDPKdX1ZAm1ol2Hb6YxzK8XCejgbOQs5hWLVdp48/0?wx_fmt=jpeg",
+      "published_at": "2026-10-11"
+    },
+    {
+      "title": "给AI打分的人：满分越来越多，榜单还剩多少参考价值？",
+      "url": "https://mp.weixin.qq.com/s/UFAfNMXSb1wEm-gOS_UyVQ",
+      "cover_url": "https://mmbiz.qpic.cn/sz_mmbiz_jpg/U0MJR2Z6x2kl4EoPw2lPfq3YYgIAXxDBUjKonvanb9hSeLH3wib0Ha97u5TXzBwGNJmYSfdyHeKiavlOWpLAFVV4iaV34VZ3RO6UoqUeEM7BKY/0?wx_fmt=jpeg",
+      "published_at": "2026-09-15"
+    }
+  ]
+}

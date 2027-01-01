@@ -10,19 +10,47 @@ AI Pioneer 中文视频号的访谈剪辑与封面，以及公众号的写作、
 
 ## 当前默认：AI Pionner 1019 新版
 
-自 2026-10-19 起，AI Pioneer 后续文章默认采用 [ai-pioneer-1019](ai-pioneer-1019/SKILL.md)：朱红、墨黑、白三色；GPT 人物封面与职务；朱红白字 banner；正文留白排版；原封面可点击往期推荐；“与AI先行者同行”品牌结尾。仅在用户明确指定时使用旧版或其他封面风格。
+[AI Pioneer 公众号排版技能 v2.0](ai-pioneer-1019/SKILL.md) 把白底朱红刊头、正文首图、分享封面、正文和固定尾部组件放进同一套流程。输入本期文稿和往期文章信息，即可生成三种手机宽度的预览。试排无需公众号账号。
 
-技能展示名沿用用户命名「AI Pionner 1019 新版」，成品品牌保持 **AI Pioneer**。固定物料、可编辑 HTML、生成脚本、手机预览与微信草稿脚本均在包内。账号凭据和每期素材、草稿回执不随包发布。
+![AI PIONEER 刊头](ai-pioneer-1019/assets/banner.png)
 
-2026-11-11 更新：正文统一为 **15px 字号、1.5px 字距、1.75 倍行高、左右各 16px 缩进**，段间距 12px；朱红 28px 序号独占一行，下一行 18px 朱红章节标题，图注居中。演讲整理按「人物姓名：发言主题」命名。生成模板与手机预览检查同步更新；仅调整排版时保留用户最新稿的内容与结构。
+### 给编辑同事
 
-![1019 定稿 banner](ai-pioneer-1019/assets/header-card.jpg)
-
-[封面参考](ai-pioneer-1019/assets/approved-cover-reference.jpg) · [品牌结尾卡片](ai-pioneer-1019/assets/ending-card.jpg) · [配色与排版尺寸](ai-pioneer-1019/references/design.md) · [输入与生成](ai-pioneer-1019/references/build.md) · [草稿箱流程](ai-pioneer-1019/references/wechat.md)
+在 Codex 中发送下面的安装指令。已有同名技能时先比较并保留本地修改。
 
 ```text
-使用 $ai-pioneer-1019 按 1019 新版编辑这篇 AI Pioneer 文章，生成封面和手机预览，并存入公众号草稿箱。
+请用 $skill-installer 安装 https://github.com/AI-Pioneer-Media/skills/tree/main/ai-pioneer-1019
 ```
+
+重新开始会话后即可使用。第一次可从内置示例开始。
+
+```text
+使用 $ai-pioneer-1019 跑一遍内置示例，给我 390px 手机预览，先不上传。
+```
+
+```text
+使用 $ai-pioneer-1019 排版这篇文章，保留原文。制作 3:2 正文首图和宽版分享封面，在培训卡后推荐我给的两篇文章，先给我手机预览。
+```
+
+也可直接在 `ai-pioneer-1019` 目录运行以下命令。使用 Node.js 20.9+、npm 和中文字体。无法读取微信公开原封面时，依赖装好后运行 `npm run demo -- --offline`。
+
+```sh
+npm ci
+npx playwright install chromium
+npm run demo
+```
+
+### 每期自动保留
+
+- 刊头为白底纯朱红超大字标，正文首图与刊头等宽，另做一张约 2.34:1 的分享封面。
+- 正文 15px，字距 1.5px，行高 1.75 倍，两侧各 16px，段间距 12px。朱红 28px 序号和 18px 章节标题分行排。
+- 结语与“全文完”之后是 C 版会员卡。往期推荐固定首位为 AI PIONEER × 职坐标培训专区，之后使用真实文章的原封面，最后放“与AI先行者同行”尾图。
+
+[<img src="ai-pioneer-1019/assets/ai-pioneer-club-C.png" width="360" alt="加入AI先行者社群 · C 版会员卡">](ai-pioneer-1019/assets/club-card.html)
+
+[示例输入](ai-pioneer-1019/assets/example.json) · [构建与预览](ai-pioneer-1019/references/build.md) · [首图与封面](ai-pioneer-1019/references/cover.md) · [设计规范](ai-pioneer-1019/references/design.md) · [培训卡](ai-pioneer-1019/assets/ai-training-card.png) · [品牌尾图](ai-pioneer-1019/assets/ending-card.jpg) · [微信草稿](ai-pioneer-1019/references/wechat.md)
+
+演示稿已设置上传保护。实际保存草稿需要单独授权和本机账号配置。技能包不含账号、每期素材或草稿回执。
 
 ## 技能目录
 
@@ -37,7 +65,7 @@ AI Pioneer 中文视频号的访谈剪辑与封面，以及公众号的写作、
 | Skill | 用途 | 配套内容 |
 | --- | --- | --- |
 | [ai-pioneer-interview](ai-pioneer-interview/SKILL.md) | 访谈原文型文章：短导读、完整问答、短结尾 | 最终发布案例差异、素材翻译规范、专用排版构建器与草稿流程 |
-| [ai-pioneer-1019](ai-pioneer-1019/SKILL.md) | 当前默认：AI Pionner 1019 新版设计、编辑排版与草稿工作流 | 定稿 banner、Logo、结尾卡片、封面提示词、构建及预览脚本、微信草稿发布器 |
+| [ai-pioneer-1019](ai-pioneer-1019/SKILL.md) | 公众号默认排版 v2.0 | 刊头、双尺寸首图、正文、C 版会员卡、培训首卡、往期推荐、尾图、手机预览与草稿脚本 |
 | [ai-pioneer-deep-writing](ai-pioneer-deep-writing/SKILL.md) | AI / 科技领域深度公众号写作，重视争点、事实核验、证据链与真实配图 | 质量检查 Python 脚本、标杆文章参考、Codex 配置 |
 | [aipioneer-yotube](aipioneer-yotube/SKILL.md) | 将 YouTube 访谈、演讲或播客重组为中文深度文章 | 写作与排版规范、示例、质量门槛、预览及草稿上传脚本 |
 | [aipioneer-style](aipioneer-style/SKILL.md) | 历史排版与视觉组件，按明确指定使用 | v1–v4 样式文档、现有 HTML 模板与元数据 |
@@ -101,7 +129,7 @@ git clone https://github.com/AI-Pioneer-Media/skills.git
 
 历史技能来自 2026-09-09 的原始同步；1019 新版为后续新增的默认规范。旧文档中的 macOS / Windows 绝对路径和示例素材路径属于原作者环境，使用时替换为自己的技能安装目录、工作目录和素材位置。
 
-- **1019 新版**：Node.js 20+、Playwright/Chromium、sharp；在技能目录 `npm install`、`npx playwright install chromium`。草稿脚本使用 Windows PowerShell 7 和本机已配置的加密账号，不含凭据。已经过本地构建、390/430px 预览、已有微信读回内容渲染和技能格式检查；发布器沿用已验证版本，打包时不另行写入真实草稿。
+- **1019 新版** 使用 Node.js 20.9+、Playwright、Chromium、sharp 和 jsQR。安装方法见上方。草稿脚本使用 Windows 下的 PowerShell 7 和本机加密账号。
 
 - **深度写作**：质量检查脚本使用 Python 3.10+ 标准库。从本仓库根目录可运行：
 
@@ -128,7 +156,7 @@ git clone https://github.com/AI-Pioneer-Media/skills.git
 | 文末关注引导 | `wechat/ai-pioneer-follow-banner.png` |
 | 文末星标指南 | `wechat/ai-pioneer-star-guide.png` |
 
-上表保留历史物料。1019 新版文末按「实质结语 → 全文完 → 往期推荐 → 与AI先行者同行品牌结尾卡片」排列，使用新版包内物料；不再默认叠加资料说明、旧关注图和星标图。头图、封面和正文证据图按具体文章准备。
+上表保留历史物料。1019 新稿文末依次为实质结语、全文完、C 版社群会员卡、往期推荐（培训卡置顶）、“与AI先行者同行”品牌尾图。使用包内定稿组件，按本期内容准备封面和正文配图。
 
 ## 封面风格库（A–H）
 

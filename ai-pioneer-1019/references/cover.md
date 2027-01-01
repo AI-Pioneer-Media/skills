@@ -1,23 +1,40 @@
-# 人物封面与首图
+# 正文首图与分享封面
 
-先查看 `assets/approved-cover-reference.jpg` 和 `assets/logo-original.jpg`。前者是 Jack Clark 视觉定稿，**不是每期必须使用的人物或文字**。图片是生成式设计参考，不意味着人物为品牌背书。
+正文中，白底纯朱红 AI PIONEER 字标紧接 3:2 首图，两张图片等宽，无缝相接，左边不加竖线。微信分享封面单独采用约 2.34:1 横图。两处要保留同一主体、标题与核心信息，分别检查裁切。
 
-使用当前环境的内置 GPT 图像生成/编辑工具，并遵循可用 imagegen 技能的工具规则。无此工具时交付提示词与已完成版式，明确封面未生成；不能把旧图冒充新图。不要为此把 API 密钥写进仓库。封面编辑先查看输入原图，指定所有参考图路径。
+## 纸页阶梯模板
 
-## 构图锁定
+在[文章输入文件](build.md)中填写 `cover` 对象。构建器会使用包内的 `assets/paper.png` 与四角星素材，生成 `hero.jpg`（1920 × 1280）和 `cover.jpg`（1920 × 820）。这条路径无需外部生图服务。
 
-- 宽高比约 2.34:1，参考 1918 × 820。白底；左边窄朱红竖条；真实参考人物左半，胸像/半身，保留自然面部细节，可采用定稿的灰阶人像或自然低饱和色彩。朱红与白构成整体视觉，不改成全黑底或纯黑白方案。
-- 右半留白，墨黑高对比衬线字标 AI PIONEER，下面大号人物姓名；用人物适合的中英文姓名，避免强制不自然拆字。
-- 姓名下方写本期真实职务，如 `Anthropic 联合创始人`。朱红 #D93D28，高对比衬线/宋体，与参考原红色人物标签的字体气质一致；不做胶囊、灰块、描边或粗黑无衬线标签。1918 宽时约 65–75px，按长短微调。
-- 图形 Logo 只在最右上，参考约 100px，距顶部/右侧约 55px，浅灰水印。使用提供的四角星轮廓；不要贴原件黑方块，不另造 Logo。
-- **移除封面里的“AI先行者”或“AI 先行者”字样**，职务取代其位置。
-- 左侧朱红必须直接接触画布最左边，不留白色竖条或画框。与 banner 并排检查时，应比较可见朱红边缘，而不只是图片元素边界。正文已取消重复的人名和职务栏。
-- 同一张图作为微信封面和正文首图。检查大图及手机缩略图的姓名和职务；方形平台展示若确实需要，另适配，不声称横图自动兼容所有裁切。
+```json
+{
+  "cover": {
+    "label": "工作现场",
+    "lines": ["有了 AI，", "工作怎么变？"]
+  }
+}
+```
 
-## 可复用生成提示
+- `lines` 为一至两行短标题，每个数组元素对应一行纯文本，手动选择自然断句。优先让每行在六个汉字左右，字数过长时缩短封面文案，保留文章原题与正文。
+- `label` 是可选的栏目名。正文首图只显示栏目与标题。分享封面独立出现，栏目名前自动加上 AI PIONEER。省略栏目时，分享封面仍保留品牌名。
+- 标题左置，右侧给人物与阶梯留空间。脚本按实际字体宽度缩放，过长时提示修改。推荐安装 Noto Sans SC 或使用系统自带的苹方、微软雅黑。Linux 环境建议安装 Noto Sans CJK SC，检查文字是否出现方框或缺字。
 
-把括号字段换成本期已核实信息，再发送给图像工具：
+## 使用本期自备图片
 
-> Create an editorial portrait cover for AI PIONEER. Use the supplied approved cover as the layout and typography reference, the supplied portrait as the identity reference, and the supplied four-point star as the brand symbol. Wide 2.34:1 composition, white background, vermilion #D93D28 stripe on the left extending fully to the canvas left edge: no white gutter or frame. Natural portrait of [PERSON] on the left, generous clean space on the right. On the right, elegant high-contrast serif AI PIONEER wordmark and large [DISPLAY NAME] in near-black #151515. Under the name, set exactly “[VERIFIED ROLE]” in vermilion #D93D28, refined Songti/high-contrast serif, comfortably readable on one line where possible. Small faint gray four-point-star watermark in the extreme upper-right with ample margins, no black square behind it. No “AI先行者” or “AI 先行者” text on the cover. No frosted glass, translucent panels, pills, borders or extra slogans. Preserve recognizable facial features and natural detail. Do not invent other text, roles or affiliations.
+如有完整首图和分享封面，改用下列字段，去掉 `cover`。相对路径从文章输入文件所在目录解析。
 
-素材、角色与文字冲突时以当期核实资料为准。英文品牌与职务文字必须逐字人工核对；发现乱码时继续修正，不能只靠“已生成”判定完成。
+```json
+{
+  "hero_path": "images/article-hero.jpg",
+  "cover_path": "images/share.jpg"
+}
+```
+
+优先准备 3:2 正文首图和约 2.34:1 分享图。旧稿已有一张排好版的 2.34:1 横图时，可只填 `hero_path` 复用该图。检查分享缩略图中的主体是否完整、文字是否清晰。
+
+## 人物访谈
+
+- 选用本期人物的可靠照片和确认过的职务。需要创作时，用当前环境可用的内置图像工具，先核对参考照片和品牌符号，分别输出两种比例。不要把示例人物当作本期嘉宾。
+- 人物自然胸像置于左侧，右侧用墨黑衬线大字写姓名，下一行用朱红 `#D93D28` 宋体或高对比衬线写真实职务。画面本身不加「AI 先行者」标签、左侧竖线或边框。
+- 右上角只放一枚淡灰四角星水印，使用 `assets/logo-original.jpg` 的亮度蒙版提取符号。正文首图上方已有品牌字标，避免重复。独立分享图可适量保留品牌名。
+- 逐字核对姓名、职务与中英文拼写。首图后直接进入文章内容，不再重复一组人名和职务。细看手机上的人脸、裁切及文字留白。

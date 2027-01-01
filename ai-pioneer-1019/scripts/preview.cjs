@@ -1,45 +1,178 @@
-const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
-const {chromium}=require('playwright');
-(async()=>{
-  const [directory, savedHtml]=process.argv.slice(2);if(!directory)throw Error('Usage: node preview.cjs OUTPUT_DIR [READBACK_HTML]');
-  const dir=path.resolve(directory), manifest=JSON.parse(fs.readFileSync(path.join(dir,'article.json'),'utf8'));
-  let file=path.join(dir,'preview.html'); const prefix=savedHtml?'saved-preview':'preview';
-  if(savedHtml){
-    let html=fs.readFileSync(path.resolve(savedHtml),'utf8').replace(/<img\b[^>]*>/gi,tag=>{
-      const m=tag.match(/\sdata-src\s*=\s*(["'])(.*?)\1/i);if(!m)return tag;
-      return tag.replace(/\s(?:src|data-src)\s*=\s*(["']).*?\1/gi,'').replace(/^<img/i,`<img src="${m[2]}"`);
-    });
-    file=path.join(dir,'saved-preview.html');fs.writeFileSync(file,'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;padding:14px 20px;background:#FFFFFF}</style>'+html+'</html>');
-  }
-  const b=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{})});const reports=[];
-  try{for(const width of [390,430]){
-    const page=await b.newPage({viewport:{width,height:844},deviceScaleFactor:2});
-    await page.goto(pathToFileURL(file).href,{waitUntil:'load'});await page.evaluate(()=>document.fonts.ready);
-    const r=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,images:[...document.images].map(x=>({alt:x.alt,loaded:x.complete&&x.naturalWidth>0})),links:[...document.querySelectorAll('a')].map(x=>({href:x.href,images:x.querySelectorAll('img').length,text:x.innerText})),hasConclusion:document.body.innerText.includes('写在最后'),hasEnd:document.body.innerText.includes('全文完')}));
-    if(manifest.layout?.version==='2026-11-11'){
-      r.typography=await page.evaluate(expected=>{
-        const root=document.querySelector('body > section');
-        if(!root)return {ok:false,error:'Missing article container'};
-        const read=el=>{const s=getComputedStyle(el);return {text:el.innerText.slice(0,80),font:s.fontSize,line:s.lineHeight,spacing:s.letterSpacing,color:s.color,weight:s.fontWeight,paddingLeft:s.paddingLeft,paddingRight:s.paddingRight};};
-        const container=read(root), paragraphs=[...root.querySelectorAll('p')].filter(x=>x.textContent.trim()&&getComputedStyle(x).fontSize==='15px').map(read);
-        const headline=[...root.children].find(x=>x.tagName==='P'&&x.textContent.trim());
-        const numbers=[...root.querySelectorAll('h2')].filter(x=>/^\d{2,}$/.test(x.textContent.trim())).map(read);
-        const headings=[...root.querySelectorAll('h3')].map(read);
-        const ok=container.font==='15px'&&container.line==='26.25px'&&container.spacing==='1.5px'&&container.paddingLeft==='16px'&&container.paddingRight==='16px'
-          &&!!headline&&getComputedStyle(headline).fontSize==='29px'
-          &&paragraphs.length>0&&paragraphs.every(x=>x.line==='26.25px'&&x.spacing==='1.5px'&&x.paddingLeft==='0px'&&x.paddingRight==='0px')
-          &&numbers.length===expected&&numbers.every((x,i)=>x.text===String(i+1).padStart(2,'0')&&x.font==='28px'&&x.line==='36.4px'&&x.spacing==='normal'&&x.color==='rgb(217, 61, 40)'&&x.weight==='700')
-          &&headings.length===expected&&headings.every(x=>x.font==='18px'&&x.line==='27px'&&x.spacing==='normal'&&x.color==='rgb(217, 61, 40)'&&x.weight==='700');
-        return {container,headline:headline?read(headline):null,paragraphs,numbers,headings,ok};
-      },manifest.layout.section_count);
+const fs = require('node:fs');
+const path = require('node:path');
+const {chromium} = require('playwright');
+
+const clubTarget = 'https://www.aipioneer.club/#people';
+const previewURL = 'https://preview.invalid/';
+const policy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https://*.qpic.cn; base-uri 'none'; form-action 'none'";
+function readback(source) {
+  // WeChat usually returns data-src instead of src.
+  const html = source.replace(/<img\b[^>]*>/gi, tag => {
+    const m = tag.match(/\sdata-src\s*=\s*(["'])(.*?)\1/i) || tag.match(/\ssrc\s*=\s*(["'])(.*?)\1/i);
+    if (!m) return tag;
+    const src = m[2].replace(/^http:\/\//i, 'https://').replaceAll('"', '&quot;');
+    return tag.replace(/\s(?:src|data-src)\s*=\s*(["']).*?\1/gi,'').replace(/^<img/i, () => '<img src="' + src + '"');
+  });
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:14px 20px;background:#fff}</style>${html}</html>`;
+}
+
+function checkLink(actual, expected, saved, training) {
+  try {
+    const a = new URL(actual);
+    if (a.origin !== 'https://mp.weixin.qq.com' || a.username || a.password || !/^\/s(?:\/[^/]+)?$/.test(a.pathname)) return 'invalid';
+    if (!expected) return training ? 'missing-training-url' : 'wechat';
+    const b = new URL(expected);
+    if (a.origin !== b.origin) return 'mismatch';
+    if (b.pathname === '/s') {
+      const same = a.pathname === '/s' && ['__biz','mid','idx','sn'].every(k =>
+        b.searchParams.get(k) && a.searchParams.getAll(k).length === 1 && a.searchParams.get(k) === b.searchParams.get(k));
+      return same ? 'match' : 'mismatch';
     }
-    await page.screenshot({path:path.join(dir,`${prefix}-${width}.png`),fullPage:true});
-    await page.screenshot({path:path.join(dir,`${prefix}-${width}-top.png`)});
-    if(manifest.layout?.version==='2026-11-11'){await page.locator('h2').first().scrollIntoViewIfNeeded();await page.screenshot({path:path.join(dir,`${prefix}-${width}-body.png`)});}
-    await page.getByText('往期推荐',{exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:path.join(dir,`${prefix}-${width}-ending.png`)});
-    const expected=manifest.body_images.filter(x=>/^__REC\d+__$/.test(x.placeholder)).length;
-    r.ok=r.width===r.scrollWidth&&r.images.length===manifest.body_images.length&&r.images.every(x=>x.loaded)&&r.links.length===expected&&r.links.every(x=>x.images===1&&new URL(x.href).hostname==='mp.weixin.qq.com')&&r.hasConclusion&&r.hasEnd&&(!r.typography||r.typography.ok);
-    reports.push(r);await page.close();
-  }}finally{await b.close();}
-  fs.writeFileSync(path.join(dir,`${prefix}-checks.json`),JSON.stringify(reports,null,2));console.log(JSON.stringify(reports));if(reports.some(x=>!x.ok))process.exitCode=2;
-})().catch(e=>{console.error(e.message);process.exitCode=1;});
+    if (training) return 'invalid-training-url';
+    if (a.pathname === b.pathname) return 'match';
+    if (saved && a.pathname === '/s' && a.searchParams.has('mid')) return 'manual-review';
+    return 'mismatch';
+  } catch { return 'invalid'; }
+}
+
+// Executed inside Chromium, with page scripts disabled.
+function inspect({layout, clubIndex, localImages}) {
+  const v2 = layout.version === '2.0';
+  const imgs = [...document.images], links = [...document.links];
+  const report = {
+    width:innerWidth, scrollWidth:document.documentElement.scrollWidth,
+    images:imgs.map(img => ({alt:img.alt, loaded:img.complete && img.naturalWidth>0 && img.width>0 && img.height>0})),
+    links:links.map(a => ({href:a.href, images:a.querySelectorAll('img').length, text:a.innerText})),
+    hasConclusion:document.body.innerText.includes('写在最后'), hasEnd:document.body.innerText.includes('全文完')
+  };
+  const root = document.querySelector('body > section');
+  const body = v2 ? root?.querySelector(':scope > section:nth-child(2)') : root;
+  if (v2 || layout.version === '2026-11-11') {
+    if (!body) return {...report, typography:{ok:false, error:'Missing article container'}};
+    function style(el) {
+      const s=getComputedStyle(el);
+      return {text:el.innerText.slice(0,80),font:s.fontSize,line:s.lineHeight,spacing:s.letterSpacing,color:s.color,
+        weight:s.fontWeight,paddingLeft:s.paddingLeft,paddingRight:s.paddingRight};
+    }
+    const container=style(body);
+    const paragraphs=[...body.querySelectorAll('p')].filter(el=>el.textContent.trim() && getComputedStyle(el).fontSize==='15px').map(style);
+    const first=[...body.children].find(el=>el.tagName==='P' && el.textContent.trim());
+    const headline=first && getComputedStyle(first).fontSize==='29px' ? style(first) : null;
+    const numbers=[...body.querySelectorAll('h2')].filter(el=>/^\d{2,}$/.test(el.textContent.trim())).map(style);
+    const headings=[...body.querySelectorAll('h3')].map(style);
+    const red=x=>x.color==='rgb(217, 61, 40)' && x.weight==='700' && ['normal','0px'].includes(x.spacing);
+    const ok=container.font==='15px' && container.line==='26.25px' && container.spacing==='1.5px'
+      && container.paddingLeft==='16px' && container.paddingRight==='16px'
+      && Boolean(headline)===(v2 ? layout.show_headline : true)
+      && paragraphs.length>0 && paragraphs.every(x=>x.line==='26.25px' && x.spacing==='1.5px' && x.paddingLeft==='0px' && x.paddingRight==='0px')
+      && numbers.length===layout.section_count && numbers.every((x,i)=>x.text===String(i+1).padStart(2,'0') && x.font==='28px' && x.line==='36.4px' && red(x))
+      && headings.length===layout.section_count && headings.every(x=>x.font==='18px' && x.line==='27px' && red(x));
+    report.typography={container,headline,paragraphs,numbers,headings,ok};
+  }
+  if (v2) {
+    const label = s=>[...root.querySelectorAll('p,span,strong,section,h2,h3')].filter(el=>el.textContent.trim()===s).at(-1);
+    const rect = el=>el?.getBoundingClientRect();
+    const [banner,hero] = imgs, club=imgs[clubIndex];
+    const flow = [label('写在最后'),label('全文完'),club,label('往期推荐'),...imgs.slice(clubIndex+1)];
+    const fullWidth = img=>rect(img)?.width===innerWidth-40 && rect(img).left===20;
+    report.layout = {
+      order:flow.every((el,i)=>el && el.offsetHeight>0 && (!i || rect(el).top>=rect(flow[i-1]).bottom-1)),
+      adjacent:Math.abs(rect(banner)?.bottom-rect(hero)?.top)<1,
+      fullWidth:[banner,hero,...imgs.slice(clubIndex)].every(fullWidth),
+      imageSources:!localImages || imgs.every((img,i)=>img.src===localImages[i]),
+      cards:!club?.closest('a') && links.length>0 && imgs.length===clubIndex+links.length+2
+        && links.every((a,i)=>a.contains(imgs[clubIndex+i+1]))
+    };
+  }
+  return report;
+}
+
+async function verifyQR(page, index, output) {
+  if (index<0) return false;
+  const img=page.locator('img').nth(index);
+  if (!await img.isVisible()) return false;
+  const png=await img.screenshot({path:output, timeout:5000});
+  const {data,info}=await require('sharp')(png).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const qr=require('jsqr')(new Uint8ClampedArray(data), info.width, info.height, {inversionAttempts:'dontInvert'});
+  return qr?.data===clubTarget;
+}
+
+async function main() {
+  const [directory,saved]=process.argv.slice(2);
+  if (!directory) throw Error('Usage: node preview.cjs OUTPUT_DIR [READBACK_HTML]');
+  const dir=path.resolve(directory);
+  const {body_images:images,layout={}}=JSON.parse(fs.readFileSync(path.join(dir,'article.json'),'utf8').replace(/^\uFEFF/,''));
+  const v2=layout.version==='2.0', prefix=saved?'saved-preview':'preview';
+  const file=name=>path.join(dir,name);
+  const html=saved ? readback(fs.readFileSync(path.resolve(saved),'utf8')) : fs.readFileSync(file('preview.html'),'utf8');
+  if (saved) fs.writeFileSync(file('saved-preview.html'),html);
+  const clubIndex=images.findIndex(x=>x.placeholder==='__CLUB__');
+  const count=images.filter(x=>/^__REC\d+__$/.test(x.placeholder)).length;
+  const files=new Map(images.map(x=>[new URL(x.local_path,previewURL).href,file(x.local_path)]));
+  if (!saved && [...files.values()].some(name=>!path.resolve(name).startsWith(dir+path.sep))) {
+    throw Error('Preview image files must be inside the output directory');
+  }
+  const localImages=saved ? null : images.map(x=>new URL(x.local_path,previewURL).href);
+  const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{})});
+  const reports=[];
+  try {
+    const ctx=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block',deviceScaleFactor:2});
+    // Serve only the requested document, its declared local images or WeChat-hosted readback images.
+    await ctx.route('**/*',route=>{
+      const req=route.request(), url=req.url();
+      if (url===previewURL && req.resourceType()==='document') {
+        return route.fulfill({contentType:'text/html; charset=utf-8',
+          headers:{'Content-Security-Policy':policy,'Referrer-Policy':'no-referrer'},body:html});
+      }
+      if (req.resourceType()==='image') {
+        if (!saved && files.has(url) && url.startsWith(previewURL)) return route.fulfill({path:files.get(url)});
+        if (saved && /^https:\/\/[a-z\d.-]+\.qpic\.cn\//i.test(url)) return route.continue();
+      }
+      return route.abort();
+    });
+    for (const width of (v2 ? [360,390,430] : [390,430])) {
+      const page=await ctx.newPage();
+      const output=suffix=>file(`${prefix}-${width}${suffix}.png`);
+      await page.setViewportSize({width,height:844});
+      await page.goto(previewURL,{waitUntil:'load'});
+      await page.evaluate(()=>document.fonts.ready);
+      const r=await page.evaluate(inspect,{layout,clubIndex,localImages});
+      await page.screenshot({path:output(''),fullPage:true});
+      await page.screenshot({path:output('-top')});
+      if (r.typography && await page.locator('h2').first().isVisible()) {
+        await page.locator('h2').first().scrollIntoViewIfNeeded();
+        await page.screenshot({path:output('-body')});
+      }
+      if (v2) {
+        r.clubQR=await verifyQR(page,clubIndex,output('-club'));
+        const roles=images.map(x=>x.placeholder);
+        r.manifestOrder=clubIndex>=2 && roles[0]==='__HEADER__' && roles[1]==='__HERO__'
+          && roles.at(-1)==='__ENDING__' && count===layout.recommendation_urls?.length
+          && roles.slice(clubIndex+1,-1).every((value,i)=>value==='__REC'+(i+1)+'__');
+      }
+      const end=page.getByText('往期推荐',{exact:true}).last();
+      if (await end.isVisible()) await end.scrollIntoViewIfNeeded();
+      await page.screenshot({path:output('-ending')});
+      r.links.forEach((link,i)=>{
+        const first=v2 && i===0;
+        link.check=checkLink(link.href,first ? layout.training_url : layout.recommendation_urls?.[i],saved,first);
+      });
+      r.manualReview=r.links.flatMap((link,i)=>link.check==='manual-review'?[i+1]:[]);
+      if (r.manualReview.length) console.warn('微信改写了文章短链，请人工核对推荐卡序号',r.manualReview);
+      r.ok=r.width===r.scrollWidth && r.images.length===images.length && r.images.every(x=>x.loaded)
+        && r.links.length===count && r.links.every(x=>x.images===1 && ['match','wechat','manual-review'].includes(x.check))
+        && r.hasConclusion && r.hasEnd && (!r.typography || r.typography.ok)
+        && (!v2 || (r.clubQR && r.manifestOrder && r.layout && Object.values(r.layout).every(Boolean)));
+      reports.push(r);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+  fs.writeFileSync(file(prefix+'-checks.json'),JSON.stringify(reports,null,2));
+  for (const r of reports) {
+    console.log(`${r.width}px  ${r.ok ? '通过' : '请检查'}  图片 ${r.images.length}  推荐 ${r.links.length}` +
+      (v2 ? `  会员二维码 ${r.clubQR ? '通过' : '未通过'}` : ''));
+  }
+  console.log('完整检查报告', file(prefix+'-checks.json'));
+  if (reports.some(r=>!r.ok)) process.exitCode=2;
+}
+main().catch(e=>{console.error(e.message);process.exitCode=1;});

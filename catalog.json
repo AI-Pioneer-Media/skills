@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-12-02",
+  "updated_on": "2027-01-01",
   "skills": [
     {
       "name": "aipioneer-video",
@@ -14,6 +14,8 @@
       "name": "ai-pioneer-1019",
       "path": "ai-pioneer-1019",
       "entrypoint": "ai-pioneer-1019/SKILL.md",
+      "display_name": "AI Pionner 1019 新版",
+      "version": "2.0.0",
       "included_in_writing_sync": true,
       "status": "available"
     },

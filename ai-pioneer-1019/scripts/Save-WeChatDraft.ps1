@@ -164,6 +164,7 @@ try {
         if ([string]$previousDraft.media_id -cne $UpdateMediaId) { Stop-Safe 'previous_snapshot_target_mismatch' }
     }
     $article = Get-Content -LiteralPath $ArticleJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
+    if ($article['preview_only']) { Stop-Safe 'preview_only_example' }
     foreach ($field in @('title','content_html_path','cover_path')) {
         if (-not $article.Contains($field) -or [string]::IsNullOrWhiteSpace([string]$article[$field])) { Stop-Safe 'missing_required_article_field' }
     }
