@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
+const cards = require('./cards.cjs');
 const clubTarget = 'https://www.aipioneer.club/#people';
 const previewURL = 'https://preview.invalid/';
 const policy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https://*.qpic.cn; base-uri 'none'; form-action 'none'";
@@ -25,7 +26,7 @@ function checkLink(actual, expected, saved, training) {
     if (a.origin !== b.origin) return 'mismatch';
     if (b.pathname === '/s') {
       const same = a.pathname === '/s' && ['__biz','mid','idx','sn'].every(k =>
-        b.searchParams.get(k) && a.searchParams.getAll(k).length === 1 && a.searchParams.get(k) === b.searchParams.get(k));
+        b.searchParams.getAll(k).length===1 && b.searchParams.get(k) && a.searchParams.getAll(k).length === 1 && a.searchParams.get(k) === b.searchParams.get(k));
       return same ? 'match' : 'mismatch';
     }
     if (training) return 'invalid-training-url';
@@ -36,7 +37,7 @@ function checkLink(actual, expected, saved, training) {
 }
 
 // Executed inside Chromium, with page scripts disabled.
-function inspect({layout, clubIndex, localImages}) {
+function inspect({layout, clubIndex, localImages, paired}) {
   const v2 = layout.version === '2.0';
   const imgs = [...document.images], links = [...document.links];
   const report = {
@@ -45,6 +46,31 @@ function inspect({layout, clubIndex, localImages}) {
     links:links.map(a => ({href:a.href, images:a.querySelectorAll('img').length, text:a.innerText})),
     hasConclusion:document.body.innerText.includes('写在最后'), hasEnd:document.body.innerText.includes('全文完')
   };
+  if(paired){
+    // Scroll to each target and hit-test the actual ink and the image, not a parent box.
+    const hit=(anchor,el,text)=>{
+      if(!anchor||!el||!el.getClientRects().length)return false;
+      el.scrollIntoView({block:'center'});
+      const range=document.createRange();
+      range.selectNodeContents(el);
+      const box=text?range.getBoundingClientRect():el.getBoundingClientRect();
+      if(!box.width||!box.height||getComputedStyle(el).visibility!=='visible')return false;
+      const points=text?[.5]:[.15,.5,.85];
+      return points.every(f=>document.elementFromPoint(box.left+box.width*f,box.top+box.height/2)?.closest('a')===anchor);
+    };
+    const key=s=>(s||'').replace(/^http:/,'https:').split('?')[0].replace(/\/(0|640)$/,'');
+    report.links=layout.recommendation_urls.map((url,i)=>{
+      const image=links[i*2],text=links[i*2+1],img=imgs[clubIndex+1+i];
+      const imgurl=image?.getAttribute('imgurl');
+      const native=image?.getAttribute('data-itemshowtype')==='0' && image?.getAttribute('linktype')==='image'&&image?.getAttribute('data-linktype')==='1'
+        && image?.getAttribute('tab')==='innerlink'&&!!image?.querySelector('span.js_jump_icon.h5_image_link img')
+        && (!!localImages || (!!imgurl && key(imgurl)===key(img?.src)));
+      return {href:image?.href,images:image?.querySelectorAll('img').length,native,
+        textHref:text?.href,text:text?.innerText?.trim(),hit:hit(image,img,false)&&hit(text,text,true),
+        paired:!!image?.contains(img)&&!!text&&!text.querySelector('img')&&!!text.innerText.trim()};
+    });
+    window.scrollTo(0,0);
+  }
   const root = document.querySelector('body > section');
   const body = v2 ? root?.querySelector(':scope > section:nth-child(2)') : root;
   if (v2 || layout.version === '2026-11-11') {
@@ -144,8 +170,9 @@ function inspect({layout, clubIndex, localImages}) {
       adjacent:Math.abs(rect(banner)?.bottom-rect(hero)?.top)<1,
       fullWidth:[banner,hero,...imgs.slice(clubIndex)].every(fullWidth),
       imageSources:!localImages || imgs.every((img,i)=>img.src===localImages[i]),
-      cards:!club?.closest('a') && links.length>0 && imgs.length===clubIndex+links.length+2
-        && links.every((a,i)=>a.contains(imgs[clubIndex+i+1]))
+      cards:!club?.closest('a') && links.length>0 && imgs.length===clubIndex+report.links.length+2
+        && (paired ? links.length===2*report.links.length && report.links.every(l=>l.paired&&l.hit&&l.native)
+                   : links.every((a,i)=>a.contains(imgs[clubIndex+i+1])))
     };
   }
   return report;
@@ -166,6 +193,7 @@ async function main() {
   if (!directory) throw Error('Usage: node preview.cjs OUTPUT_DIR [READBACK_HTML]');
   const dir=path.resolve(directory);
   const {body_images:images,layout={}}=JSON.parse(fs.readFileSync(path.join(dir,'article.json'),'utf8').replace(/^\uFEFF/,''));
+  const paired=layout.card_links===cards.mode;
   const v2=layout.version==='2.0', prefix=saved?'saved-preview':'preview';
   const file=name=>path.join(dir,name);
   const html=saved ? readback(fs.readFileSync(path.resolve(saved),'utf8')) : fs.readFileSync(file('preview.html'),'utf8');
@@ -200,7 +228,7 @@ async function main() {
       await page.setViewportSize({width,height:844});
       await page.goto(previewURL,{waitUntil:'load'});
       await page.evaluate(()=>document.fonts.ready);
-      const r=await page.evaluate(inspect,{layout,clubIndex,localImages});
+      const r=await page.evaluate(inspect,{layout,clubIndex,localImages,paired});
       await page.screenshot({path:output(''),fullPage:true});
       await page.screenshot({path:output('-top')});
       if(layout.interview_photo&&r.opening?.photo){
@@ -234,16 +262,32 @@ async function main() {
       const end=page.getByText('往期推荐',{exact:true}).last();
       if (await end.isVisible()) await end.scrollIntoViewIfNeeded();
       await page.screenshot({path:output('-ending')});
+      if(paired && r.layout?.cards && r.images.every(x=>x.loaded)) {
+        const clip=await page.evaluate(()=>{
+          const top=document.links[0].querySelector('img').getBoundingClientRect().top+scrollY;
+          const bottom=Array.from(document.links).at(-1).getBoundingClientRect().bottom+scrollY;
+          const y=Math.max(0,Math.floor(top-56));
+          return {x:0,y,width:innerWidth,height:Math.ceil(bottom-y+4)};
+        });
+        await page.screenshot({path:output('-cards'),clip,fullPage:true});
+      }
       r.links.forEach((link,i)=>{
         const first=v2 && i===0;
-        link.check=checkLink(link.href,first ? layout.training_url : layout.recommendation_urls?.[i],saved,first);
+        const expected=first ? layout.training_url : layout.recommendation_urls?.[i];
+        link.check=checkLink(link.href,expected,saved,first);
+        if(paired){
+          link.textCheck=checkLink(link.textHref,expected,saved,first);
+          link.imageCheck=link.check;
+          if(link.textCheck!=='match')link.check=link.textCheck;
+          if(link.text!==cards.textFor(i))link.check='wrong-label';
+        }
       });
-      r.manualReview=r.links.flatMap((link,i)=>link.check==='manual-review'?[i+1]:[]);
+      r.manualReview=r.links.flatMap((link,i)=>[link.check,link.imageCheck,link.textCheck].includes('manual-review')?[i+1]:[]);
       for(const mark of r.highlights||[])if(!mark.ok)console.warn(r.width+'px 请核对金句字色、断行和位置',mark.quote);
       if(r.shortTails?.length)console.warn(r.width+'px 有 '+r.shortTails.length+' 处短尾行，见检查报告 shortTails，供人工复核。');
       if (r.manualReview.length) console.warn('微信改写了文章短链，请人工核对推荐卡序号',r.manualReview);
       r.ok=r.width===r.scrollWidth && r.images.length===images.length && r.images.every(x=>x.loaded)
-        && r.links.length===count && r.links.every(x=>x.images===1 && ['match','wechat','manual-review'].includes(x.check))
+        && r.links.length===count && r.links.every(x=>x.images===1 && ['match','wechat'].includes(x.check))
         && r.hasConclusion && r.hasEnd && (!r.opening||Object.values(r.opening).every(Boolean)) && (!r.typography || r.typography.ok)
         && (!v2 || (r.clubQR && r.manifestOrder && r.layout && Object.values(r.layout).every(Boolean)));
       reports.push(r);
@@ -258,4 +302,5 @@ async function main() {
   console.log('完整检查报告', file(prefix+'-checks.json'));
   if (reports.some(r=>!r.ok)) process.exitCode=2;
 }
-main().catch(e=>{console.error(e.message);process.exitCode=1;});
+module.exports={checkLink,inspect};
+if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});

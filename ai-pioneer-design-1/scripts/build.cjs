@@ -10,6 +10,7 @@ const {compileHighlights} = require('./highlights.cjs');
 const {makeSquare} = require('./square.cjs');
 const {opening,hasPanel,preparePhoto,draftOptions} = require('./opening.cjs');
 
+const cards=require('./cards.cjs');
 const assets = path.resolve(__dirname, '../assets');
 const training = {
   title: 'AI PIONEER × 职坐标 · AI 培训专区',
@@ -32,7 +33,7 @@ function articleKey(url) {
   const u=new URL(url), q=u.searchParams;
   if(u.origin!=='https://mp.weixin.qq.com'||u.username||u.password) throw Error('Expected a WeChat article URL');
   if(/^\/s\/[\w-]+$/.test(u.pathname)) return u.pathname;
-  if(u.pathname==='/s' && ['__biz','mid','idx','sn'].every(k=>q.get(k)))
+  if(u.pathname==='/s' && ['__biz','mid','idx','sn'].every(k=>q.get(k)&&q.getAll(k).length===1))
     return [q.get('__biz'), q.get('mid'), q.get('idx')].join(':');
   throw Error('Incomplete WeChat article URL');
 }
@@ -154,7 +155,7 @@ function renderArticle(data,recs,showHeadline,highlights){
     '<section style="margin:32px 0 22px;text-align:center"><p style="margin:0;color:rgba(21,21,21,.58);font-size:11px;letter-spacing:4px;line-height:1.8;">全文完</p></section>',
     `<section style="margin:0;line-height:0;">${img('__CLUB__','AI PIONEER CLUB · 加入AI先行者社群 · 长按查看会员名片')}</section>`,
     `<section style="margin:34px 0 16px;text-align:center;"><p style="margin:0;font-size:19px;line-height:1.6;font-weight:bold;letter-spacing:1px;color:${ink};">往期推荐</p></section>`);
-  recs.forEach((r,i)=>parts.push(`<a href="${esc(r.url)}" style="display:block;margin-bottom:15px;line-height:0">${img('__REC'+(i+1)+'__',r.title)}</a>`));
+  recs.forEach((r,i)=>parts.push(cards.card(r.url,img('__REC'+(i+1)+'__',r.title),i)));
   parts.push(`<section style="margin:26px 0 20px;line-height:0;">${img('__ENDING__','AI PIONEER · 与AI先行者同行。人物与思想，工具与实践。')}</section></section>`);
   return parts.join('');
 }
@@ -199,7 +200,15 @@ async function build(data,base,out){
   const recs=[training,...data.recommendations];
   const normalized=t=>String(t||'').normalize('NFKC').replace(/\s/g,'');
   const showHeadline=Boolean(data.headline)&&normalized(data.headline)!==normalized(data.cover?.lines.join('')||data.hero_alt);
-  const content=renderArticle(data,recs,showHeadline,highlights);
+  let content=renderArticle(data,recs,showHeadline,highlights);
+  // Reserve space for the CDN attributes as well as the image src values.
+  // Keep paragraphs and every word. Adjacent margins collapse in the browser.
+  if(content.length>=20000){
+    content=content.replace(/(?:<p style="margin:12px 0">(?:(?!<\/p>)[\s\S])*?<\/p>){2,}/g,run=>{
+      let n=0;
+      return run.replace(/<p style="margin:12px 0">/g,tag=>n++%2?'<p>':tag);
+    });
+  }
   let preview=content;
   for(const item of bodyImages)preview=preview.replaceAll(item.placeholder,item.local_path);
   const square=await makeSquare(out,data.square_crop??(data.person?'left':null));
@@ -207,7 +216,7 @@ async function build(data,base,out){
     title:data.title,author:'AI Pioneer',digest:data.digest,preview_only:Boolean(data.preview_only),
     content_html_path:'content.html',cover_path:'cover.jpg',...draftOptions(data,square),
     body_images:bodyImages,layout:{version:'2.0',highlights_panel:hasPanel(data),interview_photo:!!data.interview_photo,highlights:highlights.checks,section_count:data.sections.length,show_headline:showHeadline,
-      training_url:training.url,recommendation_urls:recs.map(r=>r.url)}
+      card_links:cards.mode,training_url:training.url,recommendation_urls:recs.map(r=>r.url)}
   };
   const write=(file,value)=>fs.writeFileSync(path.join(out,file),typeof value==='string'?value:JSON.stringify(value,null,2));
   write('content.html',content);
@@ -216,7 +225,7 @@ async function build(data,base,out){
     html:content.length<20000&&Buffer.byteLength(content)<MB,
     images:bodyImages.every(i=>fs.statSync(path.join(out,i.local_path)).size<MB),
     cover:fs.statSync(path.join(out,'cover.jpg')).size<=10*MB};
-  if(content.length+bodyImages.length*150>=20000)console.warn('正文接近微信长度上限，上传时请复核图片链接替换后的实际长度。');
+  if(content.length+(bodyImages.length+recs.length)*170>=20000)console.warn('正文接近微信长度上限，上传时请复核图片链接替换后的实际长度。');
   const dimensions=async file=>{const m=await sharp(path.join(out,file)).metadata();return [m.width,m.height];};
   write('build-check.json',{limits,square,interview_photo:!!data.interview_photo,recommendations:recs.length,hero_dimensions:await dimensions('hero.jpg'),cover_dimensions:await dimensions('cover.jpg')});
   if(!Object.values(limits).every(Boolean))throw Error('Check build-check.json before uploading. Content has not been truncated.');

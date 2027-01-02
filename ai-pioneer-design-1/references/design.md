@@ -48,7 +48,7 @@
 
 会员卡使用白底与居中朱红卡面。保留“结识志同道合的 AI 创业者”“链接优质行业人才与投资资源”“走进高质量的 AI 交流圈”及“长按查看会员名片”。二维码必须解码为 `https://www.aipioneer.club/#people`。默认使用定稿 PNG，需调整时编辑[源文件](../assets/club-card.html)，保留同目录的 `club-pass.png` 和 `members.svg`，按 1050 × 797 导出并复核中文字体和二维码。原稿字体为 Inter 和 Noto Sans SC，替代字体可能改变字宽。
 
-[培训首卡](../assets/ai-training-card.png)整张链接到 [AI PIONEER × 职坐标 · AI 培训专区](https://mp.weixin.qq.com/s?__biz=MzI5NDk3OTMxNw==&mid=2247496531&idx=1&sn=145e36b32b96872052171c44a799165a&scene=21#wechat_redirect)，不另加标题条。后续推荐使用对应原封面、朱红底白字标题和“点击阅读 ↗”，整图可点击。核对封面、标题、日期和文章地址是否一一匹配。
+[培训首卡](../assets/ai-training-card.png)整张链接到 [AI PIONEER × 职坐标 · AI 培训专区](https://mp.weixin.qq.com/s?__biz=MzI5NDk3OTMxNw==&mid=2247496531&idx=1&sn=145e36b32b96872052171c44a799165a&scene=21#wechat_redirect)，不另加标题条。后续推荐使用对应原封面、朱红底白字标题和“点击阅读 ↗”，整图可点击。每张图下保留独立文字链接，首张为「查看培训详情 ↗」，其余为「阅读全文 ↗」。图片和文字打开同一篇文章，首卡不加第二个标题栏。会员卡、品牌尾图保持独立。核对封面、标题、日期和文章地址是否一一匹配。
 
 ## 验收
 

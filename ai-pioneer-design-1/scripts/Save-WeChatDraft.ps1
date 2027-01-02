@@ -184,6 +184,7 @@ function Test-CoverInfo {
 }
 
 try {
+    . (Join-Path $PSScriptRoot 'RecommendationLinks.ps1')
     $ArticleJsonPath = [IO.Path]::GetFullPath($ArticleJsonPath)
     $script:inputDirectory = [IO.Path]::GetDirectoryName($ArticleJsonPath)
     if ([bool]$UpdateMediaId -ne [bool]$ExpectedDraftSnapshot) { Stop-Safe 'update_requires_previous_snapshot' }
@@ -224,6 +225,19 @@ try {
         Assert-Image $imagePath (1MB) $true
         $images += [ordered]@{ local_path = $imagePath; placeholder = $placeholder; sha256 = (Get-FileHash -LiteralPath $imagePath -Algorithm SHA256).Hash }
     }
+    $cards = $article.layout.card_links -ceq 'image-and-text-v1'
+    if ($cards) {
+        $targets = $article.layout.recommendation_urls
+        $localOrder = @([regex]::Matches($html, '(?is)<img\s[^>]*>') | ForEach-Object { (Get-CardAttributes $_.Value).src })
+        if ($targets -isnot [array] -or $targets[0] -cne $article.layout.training_url -or
+            ($localOrder -join '|') -cne ($images.placeholder -join '|') -or
+            -not (Test-RecommendationLinks $html $targets $images -Template).ok) {
+            Stop-Safe 'invalid_recommendation_template'
+        }
+    } elseif ($article.layout.card_links -or
+              ($article.layout.version -eq '2.0' -and $article.layout.recommendation_urls)) {
+        Stop-Safe 'rebuild_recommendation_cards'
+    }
     $manifest = [ordered]@{
         title = [string]$article.title; author = [string]$article.author; digest = [string]$article.digest
         content_source_url = ''
@@ -232,6 +246,10 @@ try {
         body_images = $images
     }
     if ($cropRequested) { $manifest.cover_info = $article.cover_info }
+    if ($cards) {
+        $manifest.card_links = $article.layout.card_links
+        $manifest.recommendation_urls = $targets
+    }
     if ($UpdateMediaId) {
         $manifest.update_media_id = $UpdateMediaId
         $manifest.previous_snapshot_sha256 = (Get-FileHash -LiteralPath $previousPath -Algorithm SHA256).Hash
@@ -314,10 +332,19 @@ try {
         }
     }
     foreach ($entry in $script:journal.body_images) { $html = $html.Replace([string]$entry.placeholder, [Net.WebUtility]::HtmlEncode([string]$entry.url)) }
+    if ($cards) {
+        $script:stage = 'recommendation_links'
+        $script:failureReason = 'invalid_uploaded_recommendation'
+        $html = Add-CardImageUrls $html $script:journal.body_images
+        if (-not (Test-RecommendationLinks $html $targets $script:journal.body_images).ok) {
+            Stop-Safe 'invalid_uploaded_recommendation'
+        }
+    }
     if ($html.Length -ge 20000 -or [Text.Encoding]::UTF8.GetByteCount($html) -ge 1MB) { Stop-Safe 'uploaded_html_exceeds_limit' }
     $expectedKeys = @(Get-HtmlImageKeys $html)
     $allowedKeys = @($script:journal.body_images | ForEach-Object { Get-ImageKey ([string]$_.url) })
     if (@($expectedKeys | Where-Object { $_ -eq '__INVALID_IMAGE__' -or $_ -notin $allowedKeys }).Count) { Stop-Safe 'html_contains_unuploaded_image' }
+    if ($cards -and ($expectedKeys -join '|') -cne ($allowedKeys -join '|')) { Stop-Safe 'uploaded_image_order_mismatch' }
     [IO.File]::WriteAllText((Join-Path $OutputDirectory 'uploaded-content.html'), $html, [Text.UTF8Encoding]::new($false))
     $submitted = [ordered]@{
         article_type = 'news'; title = [string]$article.title; author = [string]$article.author
@@ -391,6 +418,10 @@ try {
     }
     $verified = $verification.title_matches -and $verification.author_matches -and $verification.digest_matches -and $verification.cover_matches -and $verification.visible_text_matches -and $verification.images_match
     $verified = $verified -and $verification.content_source_url_empty -and (-not $cropRequested -or $verification.cover_info_matches)
+    if ($cards) {
+        $verification.recommendation_links = Test-RecommendationLinks $savedContent $targets $script:journal.body_images
+        $verified = $verified -and $verification.recommendation_links.ok
+    }
     # Save only known content fields; never serialize an entire HTTP response or exception.
     $retrievedSafe = [ordered]@{
         media_id = [string]$script:journal.draft.media_id; title = [string]$saved.title
@@ -408,6 +439,7 @@ try {
     $script:journal.draft.status = if ($verified) { 'verified' } else { 'verification_mismatch' }
     $script:journal.verification = $verification; $script:journal.last_error = $null; Save-Journal
     if ($cropRequested -and -not $verification.cover_info_matches) { Stop-Safe 'draft_saved_but_cover_info_requires_review' }
+    if ($cards -and -not $verification.recommendation_links.ok) { Stop-Safe 'draft_saved_but_recommendation_links_require_review' }
     if (-not $verified) { Stop-Safe 'draft_saved_but_verification_mismatch' }
     $exitCode = 0
     [ordered]@{ ok = $true; originality = $originality; action = $(if ($existingDraft) { 'verified_existing_draft' } elseif ($UpdateMediaId) { 'updated_and_verified_draft' } else { 'created_and_verified_draft' }); media_id = $script:journal.draft.media_id; verified = $true; receipt_path = $receiptPath } | ConvertTo-Json -Depth 6

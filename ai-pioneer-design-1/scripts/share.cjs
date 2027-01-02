@@ -3,20 +3,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const sharp = require('sharp');
+const cards = require('./cards.cjs');
 const {wrap, esc, articleKey} = require('./build.cjs');
 
 // Accept only the builder's escaped text, inline typography, image slots and article links.
-function checkMarkup(content, images, links) {
-  let image = 0, link = 0;
+function checkMarkup(content, images) {
+  let image = 0;
   for (const tag of content.match(/<[^<>]*>|[<>]/g) || []) {
-    const bare = tag.replace(/ style="(?:[-\w .:#;,%']|&quot;|rgba\([\d., ]+\))*"(?= \/>$|>$)/, '');
-    if (/^<(?:\/?(?:section|p|h2|h3|strong)|br \/|\/a)>$/.test(bare)) continue;
+    const bare = tag.replace(/ style="(?:[-\w .:#;,%']|\/(?=\d)|&quot;|rgba\([\d., ]+\))*"(?= \/>$|>$)/, '');
+    if (/^<(?:\/?(?:section|p|h2|h3|strong)|br \/)>$/.test(bare)) continue;
     const slot = bare.match(/^<img src="(\w+)" alt="[^"<>]*" \/>$/);
     if (slot && slot[1] === images[image]?.placeholder) { image++; continue; }
-    if (link < links.length && bare === `<a href="${esc(links[link])}">`) { link++; continue; }
     throw Error('分享页只支持构建器生成的正文、图片与推荐链接');
   }
-  if (image !== images.length || link !== links.length) throw Error('正文与清单不一致');
+  if (image !== images.length) throw Error('正文与清单不一致');
 }
 
 async function exportShare(dir) {
@@ -37,7 +37,7 @@ async function exportShare(dir) {
   const passed = width => {
     const r = checks.find(item => item.width === width);
     return r?.ok === true && r.clubQR === true && r.images.length === images.length &&
-      r.links.length === links.length && r.links.every((l,i) => l.check === 'match' && l.href === new URL(links[i]).href);
+      r.links.length === links.length && r.links.every((l,i) => l.check === 'match' && l.href === new URL(links[i]).href && l.textHref === l.href && l.hit && l.native);
   };
   if (!['title','digest','html','images','cover'].every(k => limits[k] === true) ||
       !links.length || recommendations !== links.length || links[0] !== layout.training_url ||
@@ -45,7 +45,7 @@ async function exportShare(dir) {
     throw Error('请先通过构建和 360、390、430px 三种宽度的本地预览检查');
   links.forEach(articleKey);
   const content = read('content.html', 'utf8');
-  checkMarkup(content, images, links);
+  checkMarkup(cards.unwrap(content,layout,images,false),images);
   const preview = read('preview.html', 'utf8');
   let expected = content;
   for (const {local_path: name, placeholder} of images) {

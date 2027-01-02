@@ -125,7 +125,7 @@ JSON 顶层也可以这样填写，实际图源和姓名要换成本期内容。
 | `content_source_url` | 草稿固定为空串，兼容旧输入时也会清空。正文的来源署名、图注和文章跳转保持独立。 |
 | `request_original` | 默认 `true`，在已登录编辑器执行原创声明并保存后复核。草稿接口只记录待办，详见[微信草稿](wechat.md)。 |
 
-每条往期推荐填写 `title`、微信文章 `url` 以及一项原封面来源。使用本地 `cover_path` 最稳妥，或用来自 `https://mmbiz.qpic.cn/` 的 `cover_url`。支持 JPEG、PNG、WebP。远端图片限 12 MB，下载失败时使用已核实的本地原封面。可填 `published_at`（YYYY-MM-DD）与 `cover_position`（如 `center top`），日期未知就省略。检查微信短链和完整链接是否实际指向同一篇，确保不重复。
+每条往期推荐填写 `title`、微信文章 `url` 以及一项原封面来源。使用本地 `cover_path` 最稳妥，或用来自 `https://mmbiz.qpic.cn/` 的 `cover_url`。支持 JPEG、PNG、WebP。远端图片限 12 MB，下载失败时使用已核实的本地原封面。可填 `published_at`（YYYY-MM-DD）与 `cover_position`（如 `center top`），日期未知就省略。优先使用含 `__biz`、`mid`、`idx`、`sn` 的微信完整链接。从同一文章的实际打开结果或已核准的后台记录取值。检查短链和完整链接是否实际指向同一篇，确保不重复。不要猜文章编号或签名。
 
 ## 构建和检查
 
@@ -153,7 +153,7 @@ node scripts/copy.cjs ../issue/render-v1
 | `preview.html`、`preview-390.png` | 本地工作预览及手机长图。工作预览依赖同目录图片。 |
 | `hero.jpg`、`cover.jpg`、`square-cover.jpg` | 正文首图、分享横图、方形预览。微信从同一横图按两组坐标裁切。 |
 | `recommendation-N.html`、`source-cover-N.*`、`recommendation-N.jpg` | 便于核对原封面和裁切。第 1 栏为固定培训图，动态卡从第 2 栏开始。 |
-| `preview-checks.json`、`preview-宽度-区域.png` | 360、390、430px 的版面、图片、二维码及链接检查结果与局部截图。`shortTails` 列出末行仅一两个字的段落，供人工查看，不阻止导出。支持 `text-wrap:pretty` 的浏览器会尝试改善换行，最终效果以微信为准。 |
+| `preview-checks.json`、`preview-宽度-区域.png` | 360、390、430px 的版面、图片、二维码及链接检查结果与局部截图。`links` 每行对应一张推荐卡，`hit` 检查图片和文字的点击区域，`check` 和 `textCheck` 比对两个目标。`shortTails` 列出末行仅一两个字的段落，供人工查看，不阻止导出。支持 `text-wrap:pretty` 的浏览器会尝试改善换行，最终效果以微信为准。 |
 | `content.html`、`article.json` | 微信行内样式模板和素材清单，交给[草稿脚本](wechat.md)使用。模板中的图片占位符尚未替换。 |
 
 ## 保留正文配图

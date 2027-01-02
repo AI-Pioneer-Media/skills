@@ -47,9 +47,27 @@ ID 必须来自当前任务的草稿结果或用户指定。只支持单篇图�
 node scripts/preview.cjs /work/issue/render-v2 /work/issue/upload-v2/retrieved-content.html
 ```
 
-打开 `saved-preview-checks.json` 和 360、390、430px 截图。确认 `clubQR` 为真，培训卡仍为首卡，原封面卡片与各自的文章一一对应，尾图完整。微信将短链改写成长链接时，检查报告可能包含 `manualReview` 序号，即使 `ok` 为真也要逐一核对目标文章。浏览器模拟只覆盖这些尺寸，不代表所有微信机型实测。
+打开 `saved-preview-checks.json` 和 360、390、430px 截图。确认 `clubQR` 为真，培训卡仍为首卡，原封面卡片与各自的文章一一对应，尾图完整。微信将短链改写成长链接时，检查报告可能包含 `manualReview` 序号，目标未确认时按未通过处理。浏览器模拟只覆盖这些尺寸，不代表所有微信机型实测。
 
 同一输入的完成日志可重新核验，但不重复创建草稿。输入有变化使用新输出目录。网络超时或不确定响应可能已经写入成功：保留日志，查清远端状态后继续。不要删除/编辑日志、修改输入哈希或盲目重跑来绕过不确定状态保护。脚本不会自动删除旧草稿，删除需要用户明确指定。
+
+## 图片链接与文字入口
+
+1. 由同一份输入生成全部文件。每张卡有两处链接，清单 `layout.recommendation_urls` 仍按卡片顺序每张记录一次，`layout.card_links` 应为 `image-and-text-v1`。遇到 `rebuild_recommendation_cards` 就从原稿重建，避免沿用只包一层普通超链接的旧稿。
+2. 图链使用 `linktype="image"`、`data-linktype="1"`、`tab="innerlink"`、`data-itemshowtype="0"` 与 `span.js_jump_icon.h5_image_link`。脚本将已上传的同一张微信图片地址填入 `imgurl`。图下文字另用 `linktype="text"`、`data-linktype="2"`。两者共用该卡的文章地址。图片 CDN 地址仅用于图片字段。
+3. 检查 `draft-receipt.json` 的 `verification.recommendation_links.ok`，逐卡核对 `image_target`、`text_target`、`image_matches`、`native_image` 和 `visible_text`。缺失链接、图片错位、错误跳转或短链改写尚未核实都会阻止验证通过。出现 `draft_saved_but_recommendation_links_require_review` 时保留回执，用同一草稿修复。不要重复创建草稿。
+4. 预览中的浏览器命中测试只验证链接在页面上可以点到。微信后台粘贴或再编辑时可能重写链接。保存后重新打开，从微信手机预览逐张点图、返回、点图下文字，确认均打开对应文章。若点图只预览大图，在微信编辑器选中图片，使用超链接功能选择对应的已发表文章，保存后重新核对。仅有离线图片时不把 base64 或本机路径写入 `imgurl`。
+5. 已发表文章和草稿分开处理。更新技能或草稿不会改动已发表正文。需要改线上文章时核对具体文章、可修改范围和发布授权，不能用重新群发代替修复。
+
+### 已有回执时生成微信复制页
+
+通过回读后，如需复制到微信后台编辑，再运行下列命令。第二个参数是本次上传目录。程序核对回执、上传日志和各张推荐卡的文件摘要，只在复制时用微信 CDN 图片代替推荐卡的内嵌图片。交付的 HTML 本身仍能离线看图。不要分享上传目录、回执和草稿地址。
+
+```powershell
+node scripts/copy.cjs /work/issue/render-v1 /work/issue/upload-v1
+```
+
+未上传时省略第二个参数，保留离线图和独立文字入口。微信编辑器接收粘贴后需重新检查图片链接。
 
 ## 后台确认原创声明
 
